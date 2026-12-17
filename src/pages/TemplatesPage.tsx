@@ -18,6 +18,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
+import { MarkdownEditor } from '../components/MarkdownEditor'
 import {
   createTemplate,
   deleteTemplate,
@@ -301,7 +302,7 @@ export function TemplatesPage() {
 
       <Modal
         open={modalOpen}
-        width={680}
+        width={820}
         title={editing ? (isEn ? 'Edit Template' : '编辑消息模板') : isEn ? 'New Template' : '新建消息模板'}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
@@ -356,10 +357,10 @@ export function TemplatesPage() {
           </Form.Item>
           <Form.Item
             name="bodyZh"
-            label={isEn ? 'Body (ZH)' : '正文模板（支持 {{变量}}）'}
+            label={isEn ? 'Body (ZH · Markdown & {{var}})' : '正文模板（支持 Markdown 与 {{变量}}）'}
             rules={[{ required: true }]}
           >
-            <Input.TextArea rows={3} />
+            <MarkdownEditor isEn={isEn} rows={6} />
           </Form.Item>
           <Form.Item name="htmlZh" label={isEn ? 'HTML Body (Optional)' : 'HTML 邮件正文（可选）'}>
             <Input.TextArea rows={3} />

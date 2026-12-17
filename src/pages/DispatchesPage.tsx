@@ -19,6 +19,7 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
+import { MarkdownEditor } from '../components/MarkdownEditor'
 import {
   fetchDeliveryLogs,
   fetchTasks,
@@ -370,7 +371,7 @@ export function DispatchesPage() {
 
       <Modal
         open={sendOpen}
-        width={620}
+        width={820}
         title={isEn ? 'Manual Dispatch' : '手动发送消息'}
         confirmLoading={dispatchMutation.isPending}
         onCancel={() => setSendOpen(false)}
@@ -447,8 +448,12 @@ export function DispatchesPage() {
           <Form.Item name="title" label={isEn ? 'Title' : '标题'} rules={[{ required: true }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="bodyText" label={isEn ? 'Body' : '正文'} rules={[{ required: true }]}>
-            <Input.TextArea rows={3} />
+          <Form.Item
+            name="bodyText"
+            label={isEn ? 'Body (Markdown)' : '正文（支持 Markdown）'}
+            rules={[{ required: true }]}
+          >
+            <MarkdownEditor isEn={isEn} rows={7} />
           </Form.Item>
           <Form.Item name="actionUrl" label={isEn ? 'Action URL (Optional)' : '跳转路径（可选）'}>
             <Input placeholder="/xingyuan/tianji/tasks" />
