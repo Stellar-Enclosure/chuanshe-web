@@ -13,6 +13,7 @@ import {
   Segmented,
   Select,
   Space,
+  Switch,
   Tag,
   message,
 } from 'antd'
@@ -36,6 +37,7 @@ const STATUS_COLORS: Record<string, string> = {
   PARTIAL: 'orange',
   FAILED: 'red',
   PROCESSING: 'blue',
+  ACCEPTED: 'processing',
 }
 
 interface ManualFormValues {
@@ -50,6 +52,7 @@ interface ManualFormValues {
   title: string
   bodyText: string
   actionUrl?: string
+  async?: boolean
 }
 
 export function DispatchesPage() {
@@ -91,6 +94,7 @@ export function DispatchesPage() {
         title: vals.title,
         bodyText: vals.bodyText,
         actionUrl: vals.actionUrl,
+        async: Boolean(vals.async),
         ...(vals.targetMode === 'SINGLE'
           ? {
               recipients: [
@@ -107,7 +111,9 @@ export function DispatchesPage() {
     },
     onSuccess: (res) => {
       message.success(
-        isEn ? `Dispatched (${res.status})` : `消息已投递（${res.status}）`,
+        res.status === 'ACCEPTED'
+          ? (isEn ? 'Enqueued for RabbitMQ async delivery (ACCEPTED)' : '已入队 RabbitMQ 异步投递（ACCEPTED）')
+          : (isEn ? `Dispatched (${res.status})` : `消息已投递（${res.status}）`),
       )
       setSendOpen(false)
       sendForm.resetFields()
@@ -274,6 +280,7 @@ export function DispatchesPage() {
               style={{ width: 130 }}
               placeholder={isEn ? 'Status' : '状态'}
               options={[
+                { value: 'ACCEPTED', label: 'ACCEPTED' },
                 { value: 'COMPLETED', label: 'COMPLETED' },
                 { value: 'DELIVERED', label: 'DELIVERED' },
                 { value: 'SANDBOXED', label: 'SANDBOXED' },
@@ -308,6 +315,7 @@ export function DispatchesPage() {
                   targetMode: 'BROADCAST',
                   channels: ['IN_APP'],
                   severity: 'INFO',
+                  async: true,
                 })
                 setSendOpen(true)
               }}
@@ -444,6 +452,13 @@ export function DispatchesPage() {
           </Form.Item>
           <Form.Item name="actionUrl" label={isEn ? 'Action URL (Optional)' : '跳转路径（可选）'}>
             <Input placeholder="/xingyuan/tianji/tasks" />
+          </Form.Item>
+          <Form.Item
+            name="async"
+            label={isEn ? 'Async via RabbitMQ' : 'RabbitMQ 异步投递'}
+            valuePropName="checked"
+          >
+            <Switch />
           </Form.Item>
         </Form>
       </Modal>

@@ -172,6 +172,7 @@ export interface ManualDispatchRequest {
   readonly title?: string
   readonly bodyText?: string
   readonly actionUrl?: string
+  readonly async?: boolean
 }
 
 export interface SendTestEmailResponse {
