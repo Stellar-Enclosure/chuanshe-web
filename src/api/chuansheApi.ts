@@ -155,16 +155,90 @@ export interface SandboxMessageView {
   readonly createdAt: string
 }
 
+export interface TargetScopeRequest {
+  readonly regionIds?: readonly number[]
+  readonly orgIds?: readonly number[]
+  readonly deptIds?: readonly number[]
+  readonly userIds?: readonly string[]
+  readonly matchMode?: 'INTERSECTION' | 'UNION'
+  readonly includeChildren?: boolean
+}
+
+export interface AudienceRegionOption {
+  readonly id: number
+  readonly parentId?: number | null
+  readonly code: string
+  readonly name: string
+  readonly levelNo: number
+}
+
+export interface AudienceOrgOption {
+  readonly id: number
+  readonly parentId?: number | null
+  readonly regionId?: number | null
+  readonly code: string
+  readonly name: string
+}
+
+export interface AudienceDeptOption {
+  readonly id: number
+  readonly orgId?: number | null
+  readonly parentId?: number | null
+  readonly code: string
+  readonly name: string
+}
+
+export interface AudienceStaffOption {
+  readonly userId: string
+  readonly username: string
+  readonly realName: string
+  readonly empNo: string
+  readonly email: string
+  readonly mobile: string
+  readonly orgId?: number | null
+  readonly deptId?: number | null
+  readonly extraDeptIds: readonly number[]
+}
+
+export interface AudienceOptionsView {
+  readonly regions: readonly AudienceRegionOption[]
+  readonly orgs: readonly AudienceOrgOption[]
+  readonly depts: readonly AudienceDeptOption[]
+  readonly staff: readonly AudienceStaffOption[]
+}
+
+export interface AudiencePreviewSample {
+  readonly userId: string
+  readonly username: string
+  readonly realName: string
+  readonly empNo: string
+  readonly orgName: string
+  readonly deptName: string
+  readonly hasEmail: boolean
+  readonly hasPhone: boolean
+}
+
+export interface AudiencePreviewView {
+  readonly resolvedTargetMode: string
+  readonly matchMode: 'INTERSECTION' | 'UNION'
+  readonly includeChildren: boolean
+  readonly matchedCount: number
+  readonly withEmailCount: number
+  readonly withPhoneCount: number
+  readonly samples: readonly AudiencePreviewSample[]
+}
+
 export interface ManualDispatchRequest {
   readonly sourceType: string
   readonly recipientType: string
-  readonly targetMode: 'SINGLE' | 'BATCH' | 'BROADCAST'
+  readonly targetMode: 'SINGLE' | 'BATCH' | 'BROADCAST' | 'SCOPED'
   readonly recipients?: ReadonlyArray<{
     readonly recipientId?: string
     readonly email?: string
     readonly phone?: string
     readonly webhookUrl?: string
   }>
+  readonly targetScope?: TargetScopeRequest
   readonly channels: readonly string[]
   readonly templateCode?: string
   readonly category?: string
@@ -291,6 +365,17 @@ export function fetchTasks(params: {
   q.set('pageNo', String(params.pageNo ?? 1))
   q.set('pageSize', String(params.pageSize ?? 20))
   return request<ChuanshePageData<DispatchTaskView>>(`/tasks?${q.toString()}`)
+}
+
+export function fetchAudienceOptions(): Promise<AudienceOptionsView> {
+  return request<AudienceOptionsView>('/audience/options')
+}
+
+export function previewAudience(scope: TargetScopeRequest): Promise<AudiencePreviewView> {
+  return request<AudiencePreviewView>('/audience/preview', {
+    method: 'POST',
+    body: JSON.stringify(scope),
+  })
 }
 
 export function manualDispatch(body: ManualDispatchRequest): Promise<{ readonly taskId: string; readonly status: string }> {

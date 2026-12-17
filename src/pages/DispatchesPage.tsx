@@ -18,7 +18,8 @@ import {
   message,
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AudienceScopePicker, type AudienceScopeFormFields } from '../components/AudienceScopePicker'
 import { MarkdownEditor } from '../components/MarkdownEditor'
 import {
   fetchDeliveryLogs,
@@ -41,10 +42,19 @@ const STATUS_COLORS: Record<string, string> = {
   ACCEPTED: 'processing',
 }
 
-interface ManualFormValues {
+const TARGET_MODE_META: Record<string, { readonly zh: string; readonly en: string; readonly color: string }> = {
+  BROADCAST: { zh: '全员广播', en: 'Broadcast', color: 'blue' },
+  SCOPED: { zh: '指定范围', en: 'Scoped', color: 'geekblue' },
+  SCOPED_INTERSECTION: { zh: '组合·交集', en: 'Scoped (AND)', color: 'purple' },
+  SCOPED_UNION: { zh: '组合·并集', en: 'Scoped (OR)', color: 'cyan' },
+  SINGLE: { zh: '单人', en: 'Single', color: 'default' },
+  BATCH: { zh: '批量', en: 'Batch', color: 'default' },
+}
+
+interface ManualFormValues extends AudienceScopeFormFields {
   sourceType: string
   recipientType: string
-  targetMode: 'SINGLE' | 'BROADCAST'
+  targetMode: 'SINGLE' | 'BROADCAST' | 'SCOPED'
   recipientId?: string
   email?: string
   phone?: string
@@ -68,9 +78,24 @@ export function DispatchesPage() {
   const [pageSize, setPageSize] = useState(20)
   const [sendOpen, setSendOpen] = useState(false)
   const [testEmailOpen, setTestEmailOpen] = useState(false)
+  const [scopedPreviewCount, setScopedPreviewCount] = useState<number | null>(null)
   const [sendForm] = Form.useForm<ManualFormValues>()
   const [emailForm] = Form.useForm<{ toEmail: string; subject?: string; bodyText?: string }>()
+  const recipientTypeWatch = Form.useWatch('recipientType', sendForm) ?? 'WORKFORCE'
   const targetModeWatch = Form.useWatch('targetMode', sendForm)
+  const channelsWatch = Form.useWatch('channels', sendForm) ?? []
+  const scopeRegionIdsWatch = Form.useWatch('scopeRegionIds', sendForm) ?? []
+  const scopeOrgIdsWatch = Form.useWatch('scopeOrgIds', sendForm) ?? []
+  const scopeDeptIdsWatch = Form.useWatch('scopeDeptIds', sendForm) ?? []
+  const scopeUserIdsWatch = Form.useWatch('scopeUserIds', sendForm) ?? []
+  const scopeMatchModeWatch = Form.useWatch('scopeMatchMode', sendForm) ?? 'INTERSECTION'
+  const scopeIncludeChildrenWatch = Form.useWatch('scopeIncludeChildren', sendForm) ?? true
+
+  useEffect(() => {
+    if (recipientTypeWatch === 'CONSUMER' && targetModeWatch === 'SCOPED') {
+      sendForm.setFieldValue('targetMode', 'BROADCAST')
+    }
+  }, [recipientTypeWatch, targetModeWatch, sendForm])
 
   const tasksQuery = useQuery({
     queryKey: ['chuanshe', 'tasks', keyword, status, pageNo, pageSize],
@@ -86,6 +111,34 @@ export function DispatchesPage() {
 
   const dispatchMutation = useMutation({
     mutationFn: (vals: ManualFormValues) => {
+      const regionIds = vals.scopeRegionIds ?? []
+      const orgIds = vals.scopeOrgIds ?? []
+      const deptIds = vals.scopeDeptIds ?? []
+      const userIds = vals.scopeUserIds ?? []
+      if (
+        vals.targetMode === 'SCOPED' &&
+        regionIds.length === 0 &&
+        orgIds.length === 0 &&
+        deptIds.length === 0 &&
+        userIds.length === 0
+      ) {
+        return Promise.reject(
+          new Error(
+            isEn
+              ? 'Select at least one region, organization, department, or staff member'
+              : '请至少选择一个地区、组织、部门或指定人员',
+          ),
+        )
+      }
+      if (vals.targetMode === 'SCOPED' && scopedPreviewCount === 0) {
+        return Promise.reject(
+          new Error(
+            isEn
+              ? 'Selected target scope matched 0 active staff'
+              : '所选投递范围未命中任何在职人员，请调整组合条件',
+          ),
+        )
+      }
       const req: ManualDispatchRequest = {
         sourceType: vals.sourceType,
         recipientType: vals.recipientType,
@@ -105,6 +158,18 @@ export function DispatchesPage() {
                   phone: vals.phone?.trim(),
                 },
               ],
+            }
+          : {}),
+        ...(vals.targetMode === 'SCOPED'
+          ? {
+              targetScope: {
+                regionIds,
+                orgIds,
+                deptIds,
+                userIds,
+                matchMode: vals.scopeMatchMode ?? 'INTERSECTION',
+                includeChildren: vals.scopeIncludeChildren ?? true,
+              },
             }
           : {}),
       }
@@ -158,9 +223,13 @@ export function DispatchesPage() {
       render: (v: string) => <Tag color={v === 'WORKFORCE' ? 'blue' : 'purple'}>{v}</Tag>,
     },
     {
-      title: isEn ? 'Mode' : '模式',
+      title: isEn ? 'Mode' : '投递范围',
       dataIndex: 'targetMode',
-      width: 110,
+      width: 130,
+      render: (v: string) => {
+        const meta = TARGET_MODE_META[v]
+        return <Tag color={meta?.color ?? 'default'}>{meta ? (isEn ? meta.en : meta.zh) : v}</Tag>
+      },
     },
     {
       title: isEn ? 'Channels' : '渠道',
@@ -313,7 +382,13 @@ export function DispatchesPage() {
                 sendForm.setFieldsValue({
                   sourceType: 'ENTERPRISE',
                   recipientType: 'WORKFORCE',
-                  targetMode: 'BROADCAST',
+                  targetMode: 'SCOPED',
+                  scopeRegionIds: [],
+                  scopeOrgIds: [],
+                  scopeDeptIds: [],
+                  scopeUserIds: [],
+                  scopeMatchMode: 'INTERSECTION',
+                  scopeIncludeChildren: true,
                   channels: ['IN_APP'],
                   severity: 'INFO',
                   async: true,
@@ -397,12 +472,20 @@ export function DispatchesPage() {
                 ]}
               />
             </Form.Item>
-            <Form.Item name="targetMode" label={isEn ? 'Target Mode' : '投递范围'} style={{ flex: 1 }}>
+            <Form.Item name="targetMode" label={isEn ? 'Target Scope' : '投递范围'} style={{ flex: 1 }}>
               <Select
-                options={[
-                  { value: 'BROADCAST', label: isEn ? 'Broadcast' : '全员广播' },
-                  { value: 'SINGLE', label: isEn ? 'Single Target' : '指定用户' },
-                ]}
+                options={
+                  recipientTypeWatch === 'WORKFORCE'
+                    ? [
+                        { value: 'SCOPED', label: isEn ? 'Scoped (Region/Org/Dept/Staff)' : '按组织/部门/地区/人员范围' },
+                        { value: 'BROADCAST', label: isEn ? 'Broadcast All' : '全员广播' },
+                        { value: 'SINGLE', label: isEn ? 'Custom Address / Single' : '单人 / 自定义地址' },
+                      ]
+                    : [
+                        { value: 'BROADCAST', label: isEn ? 'Broadcast All' : '全员广播' },
+                        { value: 'SINGLE', label: isEn ? 'Single Member' : '指定会员' },
+                      ]
+                }
               />
             </Form.Item>
           </Space>
@@ -432,6 +515,20 @@ export function DispatchesPage() {
               />
             </Form.Item>
           </Space>
+          {recipientTypeWatch === 'WORKFORCE' && targetModeWatch === 'SCOPED' && (
+            <AudienceScopePicker
+              open={sendOpen}
+              isEn={isEn}
+              selectedChannels={channelsWatch}
+              regionIds={scopeRegionIdsWatch}
+              orgIds={scopeOrgIdsWatch}
+              deptIds={scopeDeptIdsWatch}
+              userIds={scopeUserIdsWatch}
+              matchMode={scopeMatchModeWatch}
+              includeChildren={scopeIncludeChildrenWatch}
+              onPreviewCountChange={setScopedPreviewCount}
+            />
+          )}
           {targetModeWatch === 'SINGLE' && (
             <Space style={{ display: 'flex' }} size={12}>
               <Form.Item name="recipientId" label={isEn ? 'Recipient ID' : '用户 ID'} style={{ flex: 1 }}>
