@@ -501,7 +501,7 @@ export function DispatchesPage() {
                 options={[
                   { value: 'IN_APP', label: 'IN_APP' },
                   { value: 'EMAIL', label: 'EMAIL' },
-                  { value: 'SMS', label: 'SMS（模拟）' },
+                  { value: 'SMS', label: isEn ? 'SMS (Sandbox)' : 'SMS（模拟）' },
                 ]}
               />
             </Form.Item>
