@@ -25,7 +25,7 @@ export function ChuansheLayout() {
 
   const navigation = useMemo<EnterpriseNavigationItem[]>(
     () => [
-      { key: 'overview', label: t('navOverview'), path: '/overview', icon: <DashboardOutlined /> },
+      { key: 'overview', label: t('navOverview'), path: '/workbench', icon: <DashboardOutlined /> },
       { key: 'templates', label: t('navTemplates'), path: '/templates', icon: <FileTextOutlined /> },
       { key: 'dispatches', label: t('navDispatches'), path: '/dispatches', icon: <SendOutlined /> },
       { key: 'sandbox', label: t('navSandbox'), path: '/sandbox', icon: <InboxOutlined /> },

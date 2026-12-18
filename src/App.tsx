@@ -62,7 +62,7 @@ function RequireChuansheAuth({ children }: { readonly children: ReactNode }) {
 
 const businessRoutes = [
   {
-    path: 'overview',
+    path: 'workbench',
     element: (
       <Suspense
         fallback={
@@ -75,6 +75,7 @@ const businessRoutes = [
       </Suspense>
     ),
   },
+  { path: 'overview', element: <Navigate to="/workbench" replace /> },
   { path: 'templates', element: <TemplatesPage /> },
   { path: 'dispatches', element: <DispatchesPage /> },
   { path: 'sandbox', element: <SandboxPage /> },
@@ -172,10 +173,9 @@ export default function App() {
                 </AuthProvider>
               ),
               children: [
-                { index: true, element: <Navigate to="/overview" replace /> },
-                { path: 'workbench', element: <Navigate to="/overview" replace /> },
+                { index: true, element: <Navigate to="/workbench" replace /> },
                 ...businessRoutes,
-                { path: '*', element: <Navigate to="/overview" replace /> },
+                { path: '*', element: <Navigate to="/workbench" replace /> },
               ],
             },
           ],
@@ -216,7 +216,10 @@ export default function App() {
                       return { ok: true }
                     }
                     const rawPath = presentation.target.path
-                    const canonical = rawPath === '/' || rawPath === '/workbench' ? '/overview' : rawPath
+                    const canonical =
+                      !rawPath || rawPath === '/' || rawPath === '/overview' || rawPath === '/workbench'
+                        ? '/workbench'
+                        : rawPath
                     const matched = matchChuansheRoute(canonical)
                     if (!matched) return { ok: false, code: 'NOT_FOUND' }
                     if (!authed) return { ok: false, code: 'DENIED' }
@@ -233,7 +236,6 @@ export default function App() {
             ),
             children: [
               { path: '__workbench/idle', element: null },
-              { path: 'workbench', element: <Navigate to="/overview" replace /> },
               ...businessRoutes,
             ],
           },
