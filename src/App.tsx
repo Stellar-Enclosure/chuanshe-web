@@ -1,4 +1,5 @@
 import {
+  DashboardLoading,
   EmbeddedWorkbench,
   useEmbeddedWorkbench,
   type AppCatalogStatus,
@@ -16,6 +17,7 @@ import {
   createMemoryRouter,
   Navigate,
   RouterProvider,
+  useLocation,
 } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { useChuansheLocale } from './i18n/locale'
@@ -32,14 +34,48 @@ const OverviewPage = lazy(() =>
 const configuredBase: string = import.meta.env.VITE_BASE_PATH ?? import.meta.env.BASE_URL ?? '/chuanshe/'
 const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '/')
 
+const isDashboardPath = (pathname: string): boolean => {
+  const normalized = pathname.replace(/\/+$/, '') || '/'
+  return normalized === '/' || normalized === '/workbench' || normalized === '/dashboard' || normalized === '/overview'
+}
+
 function RequireChuansheAuth({ children }: { readonly children: ReactNode }) {
   const { loading, authorized, error, login } = useAuth()
   const { isEn } = useChuansheLocale()
+  const { pathname } = useLocation()
 
   if (loading) {
+    const description = isEn ? 'Verifying session...' : '正在验证会话'
+    if (isDashboardPath(pathname)) {
+      return (
+        <div style={{ width: '100%', height: '100%', padding: 12, boxSizing: 'border-box', overflowY: 'auto' }}>
+          <DashboardLoading
+            loading
+            description={description}
+            kpiCount={6}
+            chartColumns={[15, 9]}
+            tableColumns={[12, 12]}
+          />
+        </div>
+      )
+    }
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 120 }}>
-        <Spin />
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          flex: '1 1 0%',
+          width: '100%',
+          height: '100%',
+          minHeight: 320,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+          boxSizing: 'border-box',
+        }}
+      >
+        <Spin size="large" description={description} />
       </div>
     )
   }
@@ -65,11 +101,14 @@ const businessRoutes = [
     path: 'workbench',
     element: (
       <Suspense
-        fallback={
-          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 96 }}>
-            <Spin />
-          </div>
-        }
+        fallback={(
+          <DashboardLoading
+            loading
+            kpiCount={6}
+            chartColumns={[15, 9]}
+            tableColumns={[12, 12]}
+          />
+        )}
       >
         <OverviewPage />
       </Suspense>
