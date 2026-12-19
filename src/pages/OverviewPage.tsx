@@ -1,8 +1,8 @@
 import { Area, Bar, Column, Pie } from '@ant-design/charts'
 import { ReloadOutlined } from '@ant-design/icons'
-import { PageState } from '@stellar-enclosure/stellar-enclosure-web-shared'
+import { DashboardLoading } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Col, Empty, Row, Segmented, Space, Statistic, Tag } from 'antd'
+import { Alert, Button, Card, Col, Empty, Row, Segmented, Space, Statistic, Tag } from 'antd'
 import { useMemo, useState } from 'react'
 import { fetchChannelStatus, fetchOverview } from '../api/chuansheApi'
 import { useChuansheLocale } from '../i18n/locale'
@@ -91,13 +91,6 @@ export function OverviewPage() {
       : 100
 
   return (
-    <PageState
-      loading={overviewQuery.isLoading}
-      error={overviewQuery.error}
-      empty={!overviewQuery.isLoading && !data}
-      onRetry={() => void overviewQuery.refetch()}
-    >
-    {data && (
     <div style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', paddingBottom: 16 }}>
       <div
         style={{
@@ -137,6 +130,7 @@ export function OverviewPage() {
           />
           <Button
             icon={<ReloadOutlined />}
+            loading={overviewQuery.isFetching || channelStatusQuery.isFetching}
             onClick={() => {
               void overviewQuery.refetch()
               void channelStatusQuery.refetch()
@@ -146,6 +140,33 @@ export function OverviewPage() {
           </Button>
         </Space>
       </div>
+
+      {overviewQuery.error && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 12 }}
+          title={isEn ? 'Failed to load overview report' : '报表加载失败'}
+          description={overviewQuery.error instanceof Error ? overviewQuery.error.message : String(overviewQuery.error)}
+          action={(
+            <Button size="small" onClick={() => void overviewQuery.refetch()}>
+              {isEn ? 'Retry' : '重试'}
+            </Button>
+          )}
+        />
+      )}
+
+      <DashboardLoading
+        loading={overviewQuery.isLoading && !data}
+        refreshing={overviewQuery.isFetching && Boolean(data)}
+        kpiCount={6}
+        chartColumns={[15, 9]}
+        tableColumns={[12, 12]}
+      >
+      {!data && !overviewQuery.error ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={isEn ? 'No data' : '暂无数据'} />
+      ) : data && (
+      <>
 
       <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
         <Col xs={12} sm={8} lg={4}>
@@ -254,8 +275,9 @@ export function OverviewPage() {
           </Card>
         </Col>
       </Row>
+      </>
+      )}
+      </DashboardLoading>
     </div>
-    )}
-    </PageState>
   )
 }
