@@ -1,7 +1,10 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
+  DEFAULT_WORKSPACE_PAGE_SIZE,
+  DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
   WorkspaceList,
   WorkspaceOverflowTags,
+  WorkspaceSearchField,
   WorkspaceTable,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -53,7 +56,7 @@ export function TemplatesPage() {
   const [sourceType, setSourceType] = useState<string | undefined>(undefined)
   const [recipientType, setRecipientType] = useState<string | undefined>(undefined)
   const [pageNo, setPageNo] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(DEFAULT_WORKSPACE_PAGE_SIZE)
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<MessageTemplateView | null>(null)
   const [form] = Form.useForm<SaveMessageTemplateRequest>()
@@ -204,42 +207,51 @@ export function TemplatesPage() {
       <WorkspaceList
         filters={
           <Space wrap size={8}>
-            <Input
-              allowClear
-              style={{ width: 220 }}
-              placeholder={isEn ? 'Code / Name' : '模板编码或名称'}
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onPressEnter={() => {
-                setKeyword(keywordInput.trim())
-                setPageNo(1)
-              }}
-            />
-            <Select
-              allowClear
-              style={{ width: 150 }}
-              placeholder={isEn ? 'Source' : '触发源'}
-              options={SOURCE_OPTIONS}
-              value={sourceType}
-              onChange={(val) => {
-                setSourceType(val)
-                setPageNo(1)
-              }}
-            />
-            <Select
-              allowClear
-              style={{ width: 140 }}
-              placeholder={isEn ? 'Audience' : '接收主体'}
-              options={[
-                { value: 'WORKFORCE', label: isEn ? 'Workforce' : '企业职员' },
-                { value: 'CONSUMER', label: isEn ? 'Consumer' : 'C 端会员' },
-              ]}
-              value={recipientType}
-              onChange={(val) => {
-                setRecipientType(val)
-                setPageNo(1)
-              }}
-            />
+            <WorkspaceSearchField label={isEn ? 'Keyword' : '关键词'}>
+              <Input
+                allowClear
+                style={{ width: 220 }}
+                placeholder={isEn ? 'Code / Name' : '模板编码或名称'}
+                aria-label={isEn ? 'Keyword' : '关键词'}
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                onPressEnter={() => {
+                  setKeyword(keywordInput.trim())
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
+            <WorkspaceSearchField label={isEn ? 'Source' : '触发源'}>
+              <Select
+                allowClear
+                style={{ width: 150 }}
+                placeholder={isEn ? 'Select' : '请选择'}
+                aria-label={isEn ? 'Source' : '触发源'}
+                options={SOURCE_OPTIONS}
+                value={sourceType}
+                onChange={(val) => {
+                  setSourceType(val)
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
+            <WorkspaceSearchField label={isEn ? 'Audience' : '接收主体'}>
+              <Select
+                allowClear
+                style={{ width: 140 }}
+                placeholder={isEn ? 'Select' : '请选择'}
+                aria-label={isEn ? 'Audience' : '接收主体'}
+                options={[
+                  { value: 'WORKFORCE', label: isEn ? 'Workforce' : '企业职员' },
+                  { value: 'CONSUMER', label: isEn ? 'Consumer' : 'C 端会员' },
+                ]}
+                value={recipientType}
+                onChange={(val) => {
+                  setRecipientType(val)
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
             <Button
               type="primary"
               onClick={() => {
@@ -278,8 +290,9 @@ export function TemplatesPage() {
           pageSize,
           total: query.data?.total ?? 0,
           showSizeChanger: true,
+          pageSizeOptions: DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
           onChange: (p, ps) => {
-            setPageNo(p)
+            setPageNo(ps !== pageSize ? 1 : p)
             setPageSize(ps)
           },
         }}

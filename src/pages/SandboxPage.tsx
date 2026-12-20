@@ -1,6 +1,9 @@
 import { CopyOutlined, EyeOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
+  DEFAULT_WORKSPACE_PAGE_SIZE,
+  DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
   WorkspaceList,
+  WorkspaceSearchField,
   WorkspaceTable,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useQuery } from '@tanstack/react-query'
@@ -16,7 +19,7 @@ export function SandboxPage() {
   const [keywordInput, setKeywordInput] = useState('')
   const [keyword, setKeyword] = useState('')
   const [pageNo, setPageNo] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(DEFAULT_WORKSPACE_PAGE_SIZE)
   const [selected, setSelected] = useState<SandboxMessageView | null>(null)
 
   const query = useQuery({
@@ -95,31 +98,37 @@ export function SandboxPage() {
       <WorkspaceList
         filters={
           <Space wrap size={8}>
-            <Select
-              allowClear
-              style={{ width: 150 }}
-              placeholder={isEn ? 'Channel' : '渠道'}
-              options={[
-                { value: 'SMS', label: isEn ? 'SMS (Simulated)' : '模拟短信 (SMS)' },
-                { value: 'EMAIL', label: isEn ? 'Email (Sandbox)' : '沙箱邮件 (EMAIL)' },
-              ]}
-              value={channel}
-              onChange={(v) => {
-                setChannel(v)
-                setPageNo(1)
-              }}
-            />
-            <Input
-              allowClear
-              style={{ width: 240 }}
-              placeholder={isEn ? 'Phone / Email / OTP / Content' : '手机号 / 邮箱 / 验证码 / 内容'}
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onPressEnter={() => {
-                setKeyword(keywordInput.trim())
-                setPageNo(1)
-              }}
-            />
+            <WorkspaceSearchField label={isEn ? 'Channel' : '渠道'}>
+              <Select
+                allowClear
+                style={{ width: 150 }}
+                placeholder={isEn ? 'Select' : '请选择'}
+                aria-label={isEn ? 'Channel' : '渠道'}
+                options={[
+                  { value: 'SMS', label: isEn ? 'SMS (Simulated)' : '模拟短信 (SMS)' },
+                  { value: 'EMAIL', label: isEn ? 'Email (Sandbox)' : '沙箱邮件 (EMAIL)' },
+                ]}
+                value={channel}
+                onChange={(v) => {
+                  setChannel(v)
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
+            <WorkspaceSearchField label={isEn ? 'Keyword' : '关键词'}>
+              <Input
+                allowClear
+                style={{ width: 240 }}
+                placeholder={isEn ? 'Phone / Email / OTP / Content' : '手机号 / 邮箱 / 验证码 / 内容'}
+                aria-label={isEn ? 'Keyword' : '关键词'}
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                onPressEnter={() => {
+                  setKeyword(keywordInput.trim())
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
             <Button
               type="primary"
               onClick={() => {
@@ -152,8 +161,9 @@ export function SandboxPage() {
           pageSize,
           total: query.data?.total ?? 0,
           showSizeChanger: true,
+          pageSizeOptions: DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
           onChange: (p, ps) => {
-            setPageNo(p)
+            setPageNo(ps !== pageSize ? 1 : p)
             setPageSize(ps)
           },
         }}

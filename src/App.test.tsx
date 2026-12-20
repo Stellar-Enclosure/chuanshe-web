@@ -106,7 +106,7 @@ describe('chuanshe-web App', () => {
         })
       }
       return new Response(
-        JSON.stringify({ success: true, code: 200, message: 'OK', data: { records: [], total: 0, pageNo: 1, pageSize: 20 } }),
+        JSON.stringify({ success: true, code: 200, message: 'OK', data: { records: [], total: 0, pageNo: 1, pageSize: 50 } }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       )
     })

@@ -1,7 +1,10 @@
 import { MailOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
 import {
+  DEFAULT_WORKSPACE_PAGE_SIZE,
+  DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
   WorkspaceList,
   WorkspaceOverflowTags,
+  WorkspaceSearchField,
   WorkspaceTable,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -75,7 +78,7 @@ export function DispatchesPage() {
   const [channel, setChannel] = useState<string | undefined>(undefined)
   const [status, setStatus] = useState<string | undefined>(undefined)
   const [pageNo, setPageNo] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const [pageSize, setPageSize] = useState(DEFAULT_WORKSPACE_PAGE_SIZE)
   const [sendOpen, setSendOpen] = useState(false)
   const [testEmailOpen, setTestEmailOpen] = useState(false)
   const [scopedPreviewCount, setScopedPreviewCount] = useState<number | null>(null)
@@ -316,52 +319,61 @@ export function DispatchesPage() {
                 { label: isEn ? 'Channel Logs' : '渠道日志', value: 'logs' },
               ]}
             />
-            <Input
-              allowClear
-              style={{ width: 220 }}
-              placeholder={isEn ? 'Task ID / Title / Destination' : '任务 ID / 标题 / 目标地址'}
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onPressEnter={() => {
-                setKeyword(keywordInput.trim())
-                setPageNo(1)
-              }}
-            />
-            {viewMode === 'logs' && (
-              <Select
+            <WorkspaceSearchField label={isEn ? 'Keyword' : '关键词'}>
+              <Input
                 allowClear
-                style={{ width: 130 }}
-                placeholder={isEn ? 'Channel' : '渠道'}
-                options={[
-                  { value: 'IN_APP', label: 'IN_APP' },
-                  { value: 'EMAIL', label: 'EMAIL' },
-                  { value: 'SMS', label: 'SMS' },
-                  { value: 'WEBHOOK', label: 'WEBHOOK' },
-                ]}
-                value={channel}
-                onChange={(v) => {
-                  setChannel(v)
+                style={{ width: 220 }}
+                placeholder={isEn ? 'Task ID / Title / Destination' : '任务 ID / 标题 / 目标地址'}
+                aria-label={isEn ? 'Keyword' : '关键词'}
+                value={keywordInput}
+                onChange={(e) => setKeywordInput(e.target.value)}
+                onPressEnter={() => {
+                  setKeyword(keywordInput.trim())
                   setPageNo(1)
                 }}
               />
+            </WorkspaceSearchField>
+            {viewMode === 'logs' && (
+              <WorkspaceSearchField label={isEn ? 'Channel' : '渠道'}>
+                <Select
+                  allowClear
+                  style={{ width: 130 }}
+                  placeholder={isEn ? 'Select' : '请选择'}
+                  aria-label={isEn ? 'Channel' : '渠道'}
+                  options={[
+                    { value: 'IN_APP', label: 'IN_APP' },
+                    { value: 'EMAIL', label: 'EMAIL' },
+                    { value: 'SMS', label: 'SMS' },
+                    { value: 'WEBHOOK', label: 'WEBHOOK' },
+                  ]}
+                  value={channel}
+                  onChange={(v) => {
+                    setChannel(v)
+                    setPageNo(1)
+                  }}
+                />
+              </WorkspaceSearchField>
             )}
-            <Select
-              allowClear
-              style={{ width: 130 }}
-              placeholder={isEn ? 'Status' : '状态'}
-              options={[
-                { value: 'ACCEPTED', label: 'ACCEPTED' },
-                { value: 'COMPLETED', label: 'COMPLETED' },
-                { value: 'DELIVERED', label: 'DELIVERED' },
-                { value: 'SANDBOXED', label: 'SANDBOXED' },
-                { value: 'FAILED', label: 'FAILED' },
-              ]}
-              value={status}
-              onChange={(v) => {
-                setStatus(v)
-                setPageNo(1)
-              }}
-            />
+            <WorkspaceSearchField label={isEn ? 'Status' : '状态'}>
+              <Select
+                allowClear
+                style={{ width: 130 }}
+                placeholder={isEn ? 'Select' : '请选择'}
+                aria-label={isEn ? 'Status' : '状态'}
+                options={[
+                  { value: 'ACCEPTED', label: 'ACCEPTED' },
+                  { value: 'COMPLETED', label: 'COMPLETED' },
+                  { value: 'DELIVERED', label: 'DELIVERED' },
+                  { value: 'SANDBOXED', label: 'SANDBOXED' },
+                  { value: 'FAILED', label: 'FAILED' },
+                ]}
+                value={status}
+                onChange={(v) => {
+                  setStatus(v)
+                  setPageNo(1)
+                }}
+              />
+            </WorkspaceSearchField>
             <Button
               type="primary"
               onClick={() => {
@@ -412,8 +424,9 @@ export function DispatchesPage() {
           pageSize,
           total: activeQuery.data?.total ?? 0,
           showSizeChanger: true,
+          pageSizeOptions: DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
           onChange: (p, ps) => {
-            setPageNo(p)
+            setPageNo(ps !== pageSize ? 1 : p)
             setPageSize(ps)
           },
         }}

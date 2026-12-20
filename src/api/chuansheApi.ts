@@ -1,3 +1,4 @@
+import { DEFAULT_WORKSPACE_PAGE_SIZE } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import i18next from 'i18next'
 import { buildChuansheAuthHeaders } from '../auth/chuansheAuth'
 
@@ -324,7 +325,7 @@ export function fetchTemplates(params: {
   if (params.recipientType) q.set('recipientType', params.recipientType)
   if (params.status) q.set('status', params.status)
   q.set('pageNo', String(params.pageNo ?? 1))
-  q.set('pageSize', String(params.pageSize ?? 20))
+  q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
   return request<ChuanshePageData<MessageTemplateView>>(`/templates?${q.toString()}`)
 }
 
@@ -363,7 +364,7 @@ export function fetchTasks(params: {
   if (params.recipientType) q.set('recipientType', params.recipientType)
   if (params.status) q.set('status', params.status)
   q.set('pageNo', String(params.pageNo ?? 1))
-  q.set('pageSize', String(params.pageSize ?? 20))
+  q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
   return request<ChuanshePageData<DispatchTaskView>>(`/tasks?${q.toString()}`)
 }
 
@@ -401,7 +402,7 @@ export function fetchDeliveryLogs(params: {
   if (params.status) q.set('status', params.status)
   if (params.keyword) q.set('keyword', params.keyword)
   q.set('pageNo', String(params.pageNo ?? 1))
-  q.set('pageSize', String(params.pageSize ?? 20))
+  q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
   return request<ChuanshePageData<DeliveryLogView>>(`/deliveries?${q.toString()}`)
 }
 
@@ -417,6 +418,6 @@ export function fetchSandboxMessages(params: {
   if (params.destination) q.set('destination', params.destination)
   if (params.keyword) q.set('keyword', params.keyword)
   q.set('pageNo', String(params.pageNo ?? 1))
-  q.set('pageSize', String(params.pageSize ?? 20))
+  q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
   return request<ChuanshePageData<SandboxMessageView>>(`/sandbox?${q.toString()}`)
 }
