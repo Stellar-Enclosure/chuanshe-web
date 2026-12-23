@@ -10,9 +10,9 @@ export interface ChuansheRouteDefinition {
   readonly pattern: string
   readonly labelZh: string
   readonly labelEn: string
-  readonly groupKey: ChuansheMenuGroupKey
-  readonly groupLabelZh: string
-  readonly groupLabelEn: string
+  readonly groupKey?: ChuansheMenuGroupKey
+  readonly groupLabelZh?: string
+  readonly groupLabelEn?: string
   readonly queryKeys?: readonly string[]
 }
 
@@ -24,17 +24,15 @@ export const CHUANSHE_MENU_GROUPS: Readonly<
 }
 
 export const chuansheWorkbenchRoutes: readonly ChuansheRouteDefinition[] = [
-  // Level-1 Menu 1: 消息中心 (original 4 messaging pages kept intact)
+  // Top-level unified Workbench Dashboard (Messaging + Short-Link reports in one pinned workbench)
   {
     pageId: 'chuanshe.page.overview',
     pattern: '/workbench',
-    labelZh: '消息运营概览',
-    labelEn: 'Message Overview',
-    groupKey: 'messaging',
-    groupLabelZh: CHUANSHE_MENU_GROUPS.messaging.zh,
-    groupLabelEn: CHUANSHE_MENU_GROUPS.messaging.en,
-    queryKeys: ['days'],
+    labelZh: '触达总览报表',
+    labelEn: 'Overview & Reports',
+    queryKeys: ['view', 'days', 'domainId'],
   },
+  // Level-1 Menu 1: 消息中心
   {
     pageId: 'chuanshe.page.templates',
     pattern: '/templates',
@@ -65,17 +63,7 @@ export const chuansheWorkbenchRoutes: readonly ChuansheRouteDefinition[] = [
     groupLabelEn: CHUANSHE_MENU_GROUPS.messaging.en,
     queryKeys: ['channel', 'destination', 'keyword'],
   },
-  // Level-1 Menu 2: 短链中心 (multi-domain short-link suite)
-  {
-    pageId: 'chuanshe.page.shortLinkOverview',
-    pattern: '/short-links/overview',
-    labelZh: '短链运营概览',
-    labelEn: 'Short Link Overview',
-    groupKey: 'shortlink',
-    groupLabelZh: CHUANSHE_MENU_GROUPS.shortlink.zh,
-    groupLabelEn: CHUANSHE_MENU_GROUPS.shortlink.en,
-    queryKeys: ['domainId', 'days'],
-  },
+  // Level-1 Menu 2: 短链中心
   {
     pageId: 'chuanshe.page.shortLinks',
     pattern: '/short-links',
@@ -101,7 +89,10 @@ export const chuansheWorkbenchRoutes: readonly ChuansheRouteDefinition[] = [
 export function matchChuansheRoute(rawPath: string): ChuansheRouteDefinition | null {
   if (!validateRelativeRoutePath(rawPath)) return null
   const normalized = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath
-  const canonical = normalized === '/' || normalized === '/overview' ? '/workbench' : normalized
+  const canonical =
+    normalized === '/' || normalized === '/overview' || normalized === '/short-links/overview'
+      ? '/workbench'
+      : normalized
   return chuansheWorkbenchRoutes.find((r) => r.pattern === canonical) ?? null
 }
 
@@ -115,8 +106,12 @@ export function buildChuansheCatalogPages(
       pageId: route.pageId,
       pattern: route.pattern,
       label: isEn ? route.labelEn : route.labelZh,
-      groupKey: route.groupKey,
-      groupLabel: isEn ? route.groupLabelEn : route.groupLabelZh,
+      ...(route.groupKey
+        ? {
+            groupKey: route.groupKey,
+            groupLabel: isEn ? route.groupLabelEn : route.groupLabelZh,
+          }
+        : {}),
       identityParams: [],
       queryKeys: route.queryKeys ?? [],
     }))

@@ -191,10 +191,25 @@ describe('chuanshe-web App', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('chart-area')).toBeInTheDocument()
-      expect(screen.getByTestId('chart-pie')).toBeInTheDocument()
-      expect(screen.getByTestId('chart-column')).toBeInTheDocument()
+      expect(screen.getAllByTestId('chart-area').length).toBeGreaterThanOrEqual(2)
+      expect(screen.getAllByTestId('chart-pie').length).toBeGreaterThanOrEqual(2)
       expect(screen.getByTestId('chart-bar')).toBeInTheDocument()
+      expect(screen.getByText('消息累计投递')).toBeInTheDocument()
+      expect(screen.getByText('短链累计点击 (PV)')).toBeInTheDocument()
+      expect(screen.getByText('热门短链排行（Top 10）')).toBeInTheDocument()
+    })
+
+    // Switch between Messaging and Short-Link views in-place inside /workbench without opening a new route
+    fireEvent.click(screen.getByText('短链报表'))
+    await waitFor(() => {
+      expect(screen.getByText('短链总数')).toBeInTheDocument()
+      expect(window.location.pathname).toBe('/chuanshe/workbench')
+    })
+
+    fireEvent.click(screen.getByText('全链路总览'))
+    await waitFor(() => {
+      expect(screen.getByText('消息累计投递')).toBeInTheDocument()
+      expect(screen.getByText('短链累计点击 (PV)')).toBeInTheDocument()
     })
 
     await waitFor(() => {
@@ -219,15 +234,19 @@ describe('chuanshe-web App', () => {
     })
   })
 
-  it('structures catalog into exactly two level-1 menus (messaging + shortlink) and renders short-link domains', async () => {
+  it('structures catalog into ungrouped top dashboard plus two level-1 menus (messaging + shortlink) without separate report tab', async () => {
     const zhCatalog = buildChuansheCatalogPages(false)
-    const groupsZh = [...new Set(zhCatalog.map((p) => p.groupLabel))]
+    expect(zhCatalog[0]?.pageId).toBe('chuanshe.page.overview')
+    expect(zhCatalog[0]?.groupKey).toBeUndefined()
+    expect(zhCatalog[0]?.label).toBe('触达总览报表')
+    const groupsZh = [...new Set(zhCatalog.filter((p) => p.groupLabel).map((p) => p.groupLabel))]
     expect(groupsZh).toEqual(['消息中心', '短链中心'])
-    expect(zhCatalog.filter((p) => p.groupKey === 'messaging')).toHaveLength(4)
-    expect(zhCatalog.filter((p) => p.groupKey === 'shortlink')).toHaveLength(3)
+    expect(zhCatalog.filter((p) => p.groupKey === 'messaging')).toHaveLength(3)
+    expect(zhCatalog.filter((p) => p.groupKey === 'shortlink')).toHaveLength(2)
+    expect(zhCatalog.some((p) => p.pattern === '/short-links/overview')).toBe(false)
 
     const enCatalog = buildChuansheCatalogPages(true)
-    const groupsEn = [...new Set(enCatalog.map((p) => p.groupLabel))]
+    const groupsEn = [...new Set(enCatalog.filter((p) => p.groupLabel).map((p) => p.groupLabel))]
     expect(groupsEn).toEqual(['Messaging', 'Short Links'])
 
     window.history.replaceState({}, '', '/chuanshe/short-links/domains')

@@ -32,9 +32,6 @@ import { buildChuansheCatalogPages, matchChuansheRoute } from './workbench/route
 const OverviewPage = lazy(() =>
   import('./pages/OverviewPage').then((mod) => ({ default: mod.OverviewPage })),
 )
-const ShortLinkOverviewPage = lazy(() =>
-  import('./pages/ShortLinkOverviewPage').then((mod) => ({ default: mod.ShortLinkOverviewPage })),
-)
 
 const configuredBase: string = import.meta.env.VITE_BASE_PATH ?? import.meta.env.BASE_URL ?? '/chuanshe/'
 const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '/')
@@ -129,14 +126,7 @@ const businessRoutes = [
   { path: 'templates', element: <TemplatesPage /> },
   { path: 'dispatches', element: <DispatchesPage /> },
   { path: 'sandbox', element: <SandboxPage /> },
-  {
-    path: 'short-links/overview',
-    element: (
-      <Suspense fallback={dashboardFallback}>
-        <ShortLinkOverviewPage />
-      </Suspense>
-    ),
-  },
+  { path: 'short-links/overview', element: <Navigate to="/workbench?view=shortlink" replace /> },
   { path: 'short-links', element: <ShortLinksPage /> },
   { path: 'short-links/domains', element: <ShortLinkDomainsPage /> },
 ]
@@ -286,15 +276,24 @@ export default function App() {
                       return { ok: true }
                     }
                     const rawPath = presentation.target.path
+                    const isLegacyShortLinkOverview = rawPath === '/short-links/overview'
                     const canonical =
-                      !rawPath || rawPath === '/' || rawPath === '/overview' || rawPath === '/workbench'
+                      !rawPath ||
+                      rawPath === '/' ||
+                      rawPath === '/overview' ||
+                      rawPath === '/workbench' ||
+                      isLegacyShortLinkOverview
                         ? '/workbench'
                         : rawPath
                     const matched = matchChuansheRoute(canonical)
                     if (!matched) return { ok: false, code: 'NOT_FOUND' }
                     if (!authed || !canAccessPage(matched.pageId)) return { ok: false, code: 'DENIED' }
                     activeTabKeyRef.current = presentation.tabKey
-                    await navigateFromHost(`${matched.pattern}${presentation.target.search}`)
+                    const effectiveSearch =
+                      isLegacyShortLinkOverview && !presentation.target.search
+                        ? '?view=shortlink'
+                        : presentation.target.search
+                    await navigateFromHost(`${matched.pattern}${effectiveSearch}`)
                     return { ok: true }
                   }}
                 >
