@@ -19,6 +19,7 @@ export interface ChuansheStaffProfile {
   readonly superAdmin: boolean
   readonly username: string
   readonly displayName: string
+  readonly pageCodes: readonly string[]
   readonly permissions: readonly string[]
 }
 
@@ -153,6 +154,7 @@ export async function loadChuansheStaffProfile(
       readonly username?: string
       readonly realName?: string
       readonly subscribedApps?: string[]
+      readonly pageCodes?: string[]
       readonly actionCodes?: string[]
     }
   }
@@ -169,6 +171,7 @@ export async function loadChuansheStaffProfile(
     superAdmin,
     username: (me.username || 'admin').trim(),
     displayName: (me.realName || me.username || '消息管理员').trim(),
+    pageCodes: Array.isArray(me.pageCodes) ? me.pageCodes : [],
     permissions: Array.isArray(me.actionCodes) ? me.actionCodes : [],
   }
 }

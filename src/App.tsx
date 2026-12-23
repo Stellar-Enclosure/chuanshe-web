@@ -24,11 +24,16 @@ import { useChuansheLocale } from './i18n/locale'
 import { ChuansheLayout } from './layouts/ChuansheLayout'
 import { DispatchesPage } from './pages/DispatchesPage'
 import { SandboxPage } from './pages/SandboxPage'
+import { ShortLinkDomainsPage } from './pages/ShortLinkDomainsPage'
+import { ShortLinksPage } from './pages/ShortLinksPage'
 import { TemplatesPage } from './pages/TemplatesPage'
 import { buildChuansheCatalogPages, matchChuansheRoute } from './workbench/routes'
 
 const OverviewPage = lazy(() =>
   import('./pages/OverviewPage').then((mod) => ({ default: mod.OverviewPage })),
+)
+const ShortLinkOverviewPage = lazy(() =>
+  import('./pages/ShortLinkOverviewPage').then((mod) => ({ default: mod.ShortLinkOverviewPage })),
 )
 
 const configuredBase: string = import.meta.env.VITE_BASE_PATH ?? import.meta.env.BASE_URL ?? '/chuanshe/'
@@ -36,7 +41,13 @@ const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '
 
 const isDashboardPath = (pathname: string): boolean => {
   const normalized = pathname.replace(/\/+$/, '') || '/'
-  return normalized === '/' || normalized === '/workbench' || normalized === '/dashboard' || normalized === '/overview'
+  return (
+    normalized === '/' ||
+    normalized === '/workbench' ||
+    normalized === '/dashboard' ||
+    normalized === '/overview' ||
+    normalized === '/short-links/overview'
+  )
 }
 
 function RequireChuansheAuth({ children }: { readonly children: ReactNode }) {
@@ -96,20 +107,20 @@ function RequireChuansheAuth({ children }: { readonly children: ReactNode }) {
   return <>{children}</>
 }
 
+const dashboardFallback = (
+  <DashboardLoading
+    loading
+    kpiCount={6}
+    chartColumns={[15, 9]}
+    tableColumns={[12, 12]}
+  />
+)
+
 const businessRoutes = [
   {
     path: 'workbench',
     element: (
-      <Suspense
-        fallback={(
-          <DashboardLoading
-            loading
-            kpiCount={6}
-            chartColumns={[15, 9]}
-            tableColumns={[12, 12]}
-          />
-        )}
-      >
+      <Suspense fallback={dashboardFallback}>
         <OverviewPage />
       </Suspense>
     ),
@@ -118,6 +129,16 @@ const businessRoutes = [
   { path: 'templates', element: <TemplatesPage /> },
   { path: 'dispatches', element: <DispatchesPage /> },
   { path: 'sandbox', element: <SandboxPage /> },
+  {
+    path: 'short-links/overview',
+    element: (
+      <Suspense fallback={dashboardFallback}>
+        <ShortLinkOverviewPage />
+      </Suspense>
+    ),
+  },
+  { path: 'short-links', element: <ShortLinksPage /> },
+  { path: 'short-links/domains', element: <ShortLinkDomainsPage /> },
 ]
 
 type NavRequestFn = (
@@ -147,11 +168,15 @@ function ChuansheWorkbenchBridge({
   children,
 }: {
   readonly workbenchHost: WorkbenchHost
-  readonly onPresent: (p: Presentation, authed: boolean) => Promise<BridgeResult> | BridgeResult
+  readonly onPresent: (
+    p: Presentation,
+    authed: boolean,
+    canAccessPage: (pageId: string) => boolean,
+  ) => Promise<BridgeResult> | BridgeResult
   readonly navRef: { current: NavRequestFn | null }
   readonly children: ReactNode
 }) {
-  const { loading, authorized, error } = useAuth()
+  const { loading, authorized, error, canAccessPage } = useAuth()
   const { isEn } = useChuansheLocale()
 
   const status: AppCatalogStatus = loading
@@ -162,8 +187,14 @@ function ChuansheWorkbenchBridge({
         ? 'ready'
         : 'denied'
 
-  const pages = useMemo(() => (status === 'ready' ? buildChuansheCatalogPages(isEn) : []), [isEn, status])
-  const handlePresent = useCallback((p: Presentation) => onPresent(p, authorized), [authorized, onPresent])
+  const pages = useMemo(
+    () => (status === 'ready' ? buildChuansheCatalogPages(isEn, canAccessPage) : []),
+    [canAccessPage, isEn, status],
+  )
+  const handlePresent = useCallback(
+    (p: Presentation) => onPresent(p, authorized, canAccessPage),
+    [authorized, canAccessPage, onPresent],
+  )
 
   return (
     <EmbeddedWorkbench host={workbenchHost} status={status} pages={pages} onPresent={handlePresent}>
@@ -244,7 +275,7 @@ export default function App() {
                 <ChuansheWorkbenchBridge
                   workbenchHost={workbenchHost}
                   navRef={navRef}
-                  onPresent={async (presentation, authed): Promise<BridgeResult> => {
+                  onPresent={async (presentation, authed, canAccessPage): Promise<BridgeResult> => {
                     if (presentation.signal.aborted) return { ok: false, code: 'SUPERSEDED' }
                     if (presentation.mode === 'suspend') return { ok: true }
                     if (presentation.mode === 'close') {
@@ -261,7 +292,7 @@ export default function App() {
                         : rawPath
                     const matched = matchChuansheRoute(canonical)
                     if (!matched) return { ok: false, code: 'NOT_FOUND' }
-                    if (!authed) return { ok: false, code: 'DENIED' }
+                    if (!authed || !canAccessPage(matched.pageId)) return { ok: false, code: 'DENIED' }
                     activeTabKeyRef.current = presentation.tabKey
                     await navigateFromHost(`${matched.pattern}${presentation.target.search}`)
                     return { ok: true }

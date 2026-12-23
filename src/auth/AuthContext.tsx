@@ -22,6 +22,10 @@ export interface ChuansheAuthContextValue {
   readonly tenantId: string
   readonly tenantCode: string
   readonly superAdmin: boolean
+  readonly pageCodes: readonly string[]
+  readonly permissions: readonly string[]
+  readonly canAccessPage: (pageId: string) => boolean
+  readonly canPerform: (actionCode: string) => boolean
   readonly error?: string
   readonly login: () => void
   readonly logout: () => void
@@ -38,6 +42,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
   const [tenantId, setTenantId] = useState('1')
   const [tenantCode, setTenantCode] = useState('control')
   const [superAdmin, setSuperAdmin] = useState(true)
+  const [pageCodes, setPageCodes] = useState<readonly string[]>([])
+  const [permissions, setPermissions] = useState<readonly string[]>([])
   const [error, setError] = useState<string | undefined>(undefined)
 
   const bootstrap = useCallback(async (signal?: AbortSignal) => {
@@ -52,6 +58,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
         setTenantId(profile.tenantId)
         setTenantCode(profile.tenantCode || (profile.tenantId === '1' ? 'control' : ''))
         setSuperAdmin(profile.superAdmin)
+        setPageCodes(profile.pageCodes)
+        setPermissions(profile.permissions)
         setAuthorized(true)
         return
       }
@@ -61,6 +69,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
         setTenantId('1')
         setTenantCode('control')
         setSuperAdmin(true)
+        setPageCodes([])
+        setPermissions([])
         setAuthorized(true)
         return
       }
@@ -104,6 +114,25 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     await bootstrap()
   }, [bootstrap])
 
+  const canAccessPage = useCallback(
+    (pageId: string): boolean => {
+      if (superAdmin) return true
+      const scopedPages = pageCodes.filter((c) => c.startsWith('chuanshe.page.'))
+      if (scopedPages.length === 0) return true
+      return scopedPages.includes(pageId)
+    },
+    [pageCodes, superAdmin],
+  )
+
+  const canPerform = useCallback(
+    (actionCode: string): boolean => {
+      if (superAdmin) return true
+      if (permissions.length === 0) return true
+      return permissions.includes(actionCode)
+    },
+    [permissions, superAdmin],
+  )
+
   const value = useMemo<ChuansheAuthContextValue>(
     () => ({
       loading,
@@ -113,12 +142,32 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       tenantId,
       tenantCode,
       superAdmin,
+      pageCodes,
+      permissions,
+      canAccessPage,
+      canPerform,
       error,
       login,
       logout,
       refresh,
     }),
-    [authorized, error, identity, loading, login, logout, refresh, superAdmin, tenantCode, tenantId, username],
+    [
+      authorized,
+      canAccessPage,
+      canPerform,
+      error,
+      identity,
+      loading,
+      login,
+      logout,
+      pageCodes,
+      permissions,
+      refresh,
+      superAdmin,
+      tenantCode,
+      tenantId,
+      username,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

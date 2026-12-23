@@ -1,8 +1,9 @@
 import { AdminThemeProvider, I18nProvider } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { buildChuansheCatalogPages } from './workbench/routes'
 import {
   bootstrapChuansheI18n,
   LOCALE_CHANGE_EVENT,
@@ -93,6 +94,65 @@ describe('chuanshe-web App', () => {
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         )
       }
+      if (url.includes('/short-link-domains')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            code: 200,
+            message: 'OK',
+            data: [
+              {
+                id: '1',
+                tenantId: 1,
+                domainHost: 'go.acme.io',
+                scope: 'TENANT',
+                defaultDomain: true,
+                scheme: 'https',
+                baseUrl: 'https://go.acme.io',
+                cnameTarget: 'shortlink.stellar.test',
+                txtRecordHost: '_chuanshe-verify.go.acme.io',
+                txtRecordValue: 'cs-verify-123',
+                verifyStatus: 'VERIFIED',
+                status: 'ACTIVE',
+                indexRedirectUrl: 'https://www.acme.io/',
+                notFoundRedirectUrl: '',
+                allowedTargetHosts: ['*.acme.io'],
+                remark: 'Acme short domain',
+                activeLinkCount: 2,
+                createdBy: 'admin',
+                createdAt: '2026-12-23T00:00:00Z',
+                updatedAt: '2026-12-23T00:00:00Z',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      if (url.includes('/short-links/overview')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            code: 200,
+            message: 'OK',
+            data: {
+              totalLinks: 2,
+              activeLinks: 2,
+              activeDomains: 1,
+              totalPv: 120,
+              totalUv: 85,
+              todayPv: 18,
+              todayUv: 14,
+              windowDays: 14,
+              dailyTrends: [{ date: '2026-12-23', pv: 18, uv: 14 }],
+              domainBreakdown: [{ code: 'go.acme.io', count: 120 }],
+              deviceBreakdown: [{ code: 'MOBILE', count: 90 }],
+              refererBreakdown: [{ code: 'direct', count: 120 }],
+              topLinks: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
       if (url.includes('/overview')) {
         return new Response(JSON.stringify({ success: true, code: 200, message: 'OK', data: mockOverview }), {
           status: 200,
@@ -113,6 +173,7 @@ describe('chuanshe-web App', () => {
   })
 
   afterEach(() => {
+    cleanup()
     vi.restoreAllMocks()
     window.localStorage.clear()
   })
@@ -155,6 +216,44 @@ describe('chuanshe-web App', () => {
         ),
       ).toBe(true)
       expect(screen.getByText('Chuanshe Live Center')).toBeInTheDocument()
+    })
+  })
+
+  it('structures catalog into exactly two level-1 menus (messaging + shortlink) and renders short-link domains', async () => {
+    const zhCatalog = buildChuansheCatalogPages(false)
+    const groupsZh = [...new Set(zhCatalog.map((p) => p.groupLabel))]
+    expect(groupsZh).toEqual(['消息中心', '短链中心'])
+    expect(zhCatalog.filter((p) => p.groupKey === 'messaging')).toHaveLength(4)
+    expect(zhCatalog.filter((p) => p.groupKey === 'shortlink')).toHaveLength(3)
+
+    const enCatalog = buildChuansheCatalogPages(true)
+    const groupsEn = [...new Set(enCatalog.map((p) => p.groupLabel))]
+    expect(groupsEn).toEqual(['Messaging', 'Short Links'])
+
+    window.history.replaceState({}, '', '/chuanshe/short-links/domains')
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <I18nProvider>
+        <AdminThemeProvider>
+          <QueryClientProvider client={qc}>
+            <App />
+          </QueryClientProvider>
+        </AdminThemeProvider>
+      </I18nProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('https://go.acme.io')).toBeInTheDocument()
+    })
+
+    const openNavBtn = screen.queryByRole('button', { name: '打开导航' })
+    if (openNavBtn) {
+      fireEvent.click(openNavBtn)
+    }
+
+    await waitFor(() => {
+      expect(screen.getByText('消息中心')).toBeInTheDocument()
+      expect(screen.getByText('短链中心')).toBeInTheDocument()
     })
   })
 })

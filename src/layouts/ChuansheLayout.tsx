@@ -1,9 +1,12 @@
 import {
+  BarChartOutlined,
   DashboardOutlined,
   FileTextOutlined,
   GlobalOutlined,
   InboxOutlined,
+  LinkOutlined,
   LogoutOutlined,
+  MessageOutlined,
   SendOutlined,
 } from '@ant-design/icons'
 import {
@@ -19,19 +22,47 @@ import { useAuth } from '../auth/AuthContext'
 import { useChuansheLocale } from '../i18n/locale'
 
 export function ChuansheLayout() {
-  const { identity, tenantCode, tenantId, logout } = useAuth()
+  const { identity, tenantCode, tenantId, canAccessPage, logout } = useAuth()
   const { isEn, toggleLocale } = useChuansheLocale()
   const t = useT('common')
 
-  const navigation = useMemo<EnterpriseNavigationItem[]>(
-    () => [
-      { key: 'overview', label: t('navOverview'), path: '/workbench', icon: <DashboardOutlined /> },
-      { key: 'templates', label: t('navTemplates'), path: '/templates', icon: <FileTextOutlined /> },
-      { key: 'dispatches', label: t('navDispatches'), path: '/dispatches', icon: <SendOutlined /> },
-      { key: 'sandbox', label: t('navSandbox'), path: '/sandbox', icon: <InboxOutlined /> },
-    ],
-    [t],
-  )
+  const navigation = useMemo<EnterpriseNavigationItem[]>(() => {
+    const messagingChildren: EnterpriseNavigationItem[] = [
+      { pageId: 'chuanshe.page.overview', item: { key: 'overview', label: t('navOverview'), path: '/workbench', icon: <DashboardOutlined /> } },
+      { pageId: 'chuanshe.page.templates', item: { key: 'templates', label: t('navTemplates'), path: '/templates', icon: <FileTextOutlined /> } },
+      { pageId: 'chuanshe.page.dispatches', item: { key: 'dispatches', label: t('navDispatches'), path: '/dispatches', icon: <SendOutlined /> } },
+      { pageId: 'chuanshe.page.sandbox', item: { key: 'sandbox', label: t('navSandbox'), path: '/sandbox', icon: <InboxOutlined /> } },
+    ]
+      .filter((entry) => canAccessPage(entry.pageId))
+      .map((entry) => entry.item)
+
+    const shortlinkChildren: EnterpriseNavigationItem[] = [
+      { pageId: 'chuanshe.page.shortLinkOverview', item: { key: 'shortlink-overview', label: t('navShortLinkOverview'), path: '/short-links/overview', icon: <BarChartOutlined /> } },
+      { pageId: 'chuanshe.page.shortLinks', item: { key: 'shortlinks', label: t('navShortLinks'), path: '/short-links', icon: <LinkOutlined /> } },
+      { pageId: 'chuanshe.page.shortLinkDomains', item: { key: 'shortlink-domains', label: t('navShortLinkDomains'), path: '/short-links/domains', icon: <GlobalOutlined /> } },
+    ]
+      .filter((entry) => canAccessPage(entry.pageId))
+      .map((entry) => entry.item)
+
+    const topGroups: EnterpriseNavigationItem[] = []
+    if (messagingChildren.length > 0) {
+      topGroups.push({
+        key: 'group-messaging',
+        label: t('groupMessaging'),
+        icon: <MessageOutlined />,
+        children: messagingChildren,
+      })
+    }
+    if (shortlinkChildren.length > 0) {
+      topGroups.push({
+        key: 'group-shortlink',
+        label: t('groupShortlink'),
+        icon: <LinkOutlined />,
+        children: shortlinkChildren,
+      })
+    }
+    return topGroups
+  }, [canAccessPage, t])
 
   const wujieProps = window.$wujie?.props
   const workbenchMode = wujieProps?.workbenchHost !== undefined

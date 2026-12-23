@@ -421,3 +421,318 @@ export function fetchSandboxMessages(params: {
   q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
   return request<ChuanshePageData<SandboxMessageView>>(`/sandbox?${q.toString()}`)
 }
+
+// =============================================================================
+// Short-Link System APIs (Domains, Links & Analytics)
+// =============================================================================
+
+export interface ShortLinkDomainView {
+  readonly id: string
+  readonly tenantId: number
+  readonly domainHost: string
+  readonly scope: 'PLATFORM' | 'TENANT'
+  readonly defaultDomain: boolean
+  readonly scheme: 'https' | 'http'
+  readonly baseUrl: string
+  readonly cnameTarget: string
+  readonly txtRecordHost: string
+  readonly txtRecordValue: string
+  readonly verifyStatus: 'PENDING' | 'VERIFIED' | 'FAILED'
+  readonly verifiedAt?: string | null
+  readonly status: 'PENDING' | 'ACTIVE' | 'DISABLED'
+  readonly indexRedirectUrl: string
+  readonly notFoundRedirectUrl: string
+  readonly allowedTargetHosts: readonly string[]
+  readonly remark: string
+  readonly activeLinkCount: number
+  readonly createdBy: string
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SaveShortLinkDomainRequest {
+  readonly domainHost?: string
+  readonly scope?: 'PLATFORM' | 'TENANT'
+  readonly defaultDomain?: boolean
+  readonly scheme?: 'https' | 'http'
+  readonly indexRedirectUrl?: string
+  readonly notFoundRedirectUrl?: string
+  readonly allowedTargetHosts?: readonly string[]
+  readonly remark?: string
+}
+
+export interface ShortLinkView {
+  readonly id: string
+  readonly tenantId: number
+  readonly domainId: string
+  readonly domainHost: string
+  readonly shortCode: string
+  readonly shortUrl: string
+  readonly targetUrl: string
+  readonly title: string
+  readonly groupTag: string
+  readonly sourceType: string
+  readonly sourceRefId: string
+  readonly redirectCode: number
+  readonly passQueryParams: boolean
+  readonly utmSource: string
+  readonly utmMedium: string
+  readonly utmCampaign: string
+  readonly status: 'ACTIVE' | 'DISABLED'
+  readonly effectiveState: 'AVAILABLE' | 'DISABLED' | 'NOT_STARTED' | 'EXPIRED' | 'LIMIT_REACHED' | 'NOT_FOUND'
+  readonly startsAt?: string | null
+  readonly expiresAt?: string | null
+  readonly maxClicks?: number | null
+  readonly totalClicks: number
+  readonly uniqueVisitors: number
+  readonly lastClickedAt?: string | null
+  readonly createdBy: string
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface CreateShortLinkRequest {
+  readonly domainId?: number
+  readonly domainHost?: string
+  readonly customCode?: string
+  readonly codeLength?: number
+  readonly readableCodeOnly?: boolean
+  readonly targetUrl: string
+  readonly title?: string
+  readonly groupTag?: string
+  readonly redirectCode?: number
+  readonly passQueryParams?: boolean
+  readonly utmSource?: string
+  readonly utmMedium?: string
+  readonly utmCampaign?: string
+  readonly startsAt?: string | null
+  readonly expiresAt?: string | null
+  readonly maxClicks?: number | null
+}
+
+export interface BatchCreateShortLinkRequest {
+  readonly domainId?: number
+  readonly codeLength?: number
+  readonly readableCodeOnly?: boolean
+  readonly groupTag?: string
+  readonly redirectCode?: number
+  readonly passQueryParams?: boolean
+  readonly utmSource?: string
+  readonly utmMedium?: string
+  readonly utmCampaign?: string
+  readonly expiresAt?: string | null
+  readonly maxClicks?: number | null
+  readonly items: ReadonlyArray<{
+    readonly targetUrl: string
+    readonly title?: string
+    readonly customCode?: string
+  }>
+}
+
+export interface UpdateShortLinkRequest {
+  readonly targetUrl?: string
+  readonly title?: string
+  readonly groupTag?: string
+  readonly redirectCode?: number
+  readonly passQueryParams?: boolean
+  readonly utmSource?: string
+  readonly utmMedium?: string
+  readonly utmCampaign?: string
+  readonly status?: 'ACTIVE' | 'DISABLED'
+  readonly expiresAt?: string | null
+  readonly clearExpiresAt?: boolean
+  readonly maxClicks?: number | null
+  readonly clearMaxClicks?: boolean
+}
+
+export interface DailyClickItem {
+  readonly date: string
+  readonly pv: number
+  readonly uv: number
+}
+
+export interface TopShortLinkView {
+  readonly id: string
+  readonly domainHost: string
+  readonly shortCode: string
+  readonly shortUrl: string
+  readonly title: string
+  readonly targetUrl: string
+  readonly totalClicks: number
+  readonly uniqueVisitors: number
+  readonly lastClickedAt?: string | null
+}
+
+export interface ShortLinkOverviewView {
+  readonly totalLinks: number
+  readonly activeLinks: number
+  readonly activeDomains: number
+  readonly totalPv: number
+  readonly totalUv: number
+  readonly todayPv: number
+  readonly todayUv: number
+  readonly windowDays: number
+  readonly dailyTrends: readonly DailyClickItem[]
+  readonly domainBreakdown: readonly MetricCountItem[]
+  readonly deviceBreakdown: readonly MetricCountItem[]
+  readonly refererBreakdown: readonly MetricCountItem[]
+  readonly topLinks: readonly TopShortLinkView[]
+}
+
+export interface ShortLinkDetailStatsView {
+  readonly linkId: string
+  readonly totalPv: number
+  readonly totalUv: number
+  readonly windowPv: number
+  readonly windowUv: number
+  readonly windowDays: number
+  readonly dailyTrends: readonly DailyClickItem[]
+  readonly deviceBreakdown: readonly MetricCountItem[]
+  readonly browserBreakdown: readonly MetricCountItem[]
+  readonly osBreakdown: readonly MetricCountItem[]
+  readonly refererBreakdown: readonly MetricCountItem[]
+}
+
+export interface ShortLinkClickLogView {
+  readonly id: string
+  readonly linkId: string
+  readonly shortCode: string
+  readonly ipHash: string
+  readonly refererHost: string
+  readonly deviceType: string
+  readonly osName: string
+  readonly browserName: string
+  readonly bot: boolean
+  readonly httpStatus: number
+  readonly clickedAt: string
+}
+
+export function fetchShortLinkDomains(status?: string): Promise<readonly ShortLinkDomainView[]> {
+  const q = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request<readonly ShortLinkDomainView[]>(`/short-link-domains${q}`)
+}
+
+export function createShortLinkDomain(body: SaveShortLinkDomainRequest): Promise<ShortLinkDomainView> {
+  return request<ShortLinkDomainView>('/short-link-domains', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function updateShortLinkDomain(
+  id: string,
+  body: SaveShortLinkDomainRequest,
+): Promise<ShortLinkDomainView> {
+  return request<ShortLinkDomainView>(`/short-link-domains/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function verifyShortLinkDomain(
+  id: string,
+  forceApprove = false,
+): Promise<ShortLinkDomainView> {
+  return request<ShortLinkDomainView>(`/short-link-domains/${encodeURIComponent(id)}/verify`, {
+    method: 'POST',
+    body: JSON.stringify({ forceApprove }),
+  })
+}
+
+export function updateShortLinkDomainStatus(
+  id: string,
+  status: 'ACTIVE' | 'DISABLED',
+): Promise<ShortLinkDomainView> {
+  return request<ShortLinkDomainView>(`/short-link-domains/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  })
+}
+
+export function deleteShortLinkDomain(id: string): Promise<void> {
+  return request<void>(`/short-link-domains/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export function fetchShortLinkOverview(params?: {
+  readonly domainId?: string
+  readonly days?: number
+}): Promise<ShortLinkOverviewView> {
+  const q = new URLSearchParams()
+  if (params?.domainId) q.set('domainId', params.domainId)
+  q.set('days', String(params?.days ?? 14))
+  return request<ShortLinkOverviewView>(`/short-links/overview?${q.toString()}`)
+}
+
+export function fetchShortLinks(params: {
+  readonly domainId?: string
+  readonly groupTag?: string
+  readonly status?: string
+  readonly keyword?: string
+  readonly pageNo?: number
+  readonly pageSize?: number
+}): Promise<ChuanshePageData<ShortLinkView>> {
+  const q = new URLSearchParams()
+  if (params.domainId) q.set('domainId', params.domainId)
+  if (params.groupTag) q.set('groupTag', params.groupTag)
+  if (params.status) q.set('status', params.status)
+  if (params.keyword) q.set('keyword', params.keyword)
+  q.set('pageNo', String(params.pageNo ?? 1))
+  q.set('pageSize', String(params.pageSize ?? DEFAULT_WORKSPACE_PAGE_SIZE))
+  return request<ChuanshePageData<ShortLinkView>>(`/short-links?${q.toString()}`)
+}
+
+export function createShortLink(body: CreateShortLinkRequest): Promise<ShortLinkView> {
+  return request<ShortLinkView>('/short-links', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function batchCreateShortLinks(
+  body: BatchCreateShortLinkRequest,
+): Promise<readonly ShortLinkView[]> {
+  return request<readonly ShortLinkView[]>('/short-links/batch', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
+
+export function updateShortLink(id: string, body: UpdateShortLinkRequest): Promise<ShortLinkView> {
+  return request<ShortLinkView>(`/short-links/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
+
+export function updateShortLinkStatus(
+  id: string,
+  status: 'ACTIVE' | 'DISABLED',
+): Promise<ShortLinkView> {
+  return request<ShortLinkView>(`/short-links/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    body: JSON.stringify({ status }),
+  })
+}
+
+export function deleteShortLink(id: string): Promise<void> {
+  return request<void>(`/short-links/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+export function fetchShortLinkStats(
+  id: string,
+  days = 14,
+): Promise<ShortLinkDetailStatsView> {
+  return request<ShortLinkDetailStatsView>(
+    `/short-links/${encodeURIComponent(id)}/stats?days=${days}`,
+  )
+}
+
+export function fetchShortLinkClicks(
+  id: string,
+  pageNo = 1,
+  pageSize = 20,
+): Promise<ChuanshePageData<ShortLinkClickLogView>> {
+  return request<ChuanshePageData<ShortLinkClickLogView>>(
+    `/short-links/${encodeURIComponent(id)}/clicks?pageNo=${pageNo}&pageSize=${pageSize}`,
+  )
+}

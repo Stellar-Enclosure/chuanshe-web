@@ -4,10 +4,15 @@ export const CHUANSHE_I18N_RESOURCES = {
   'zh-CN': {
     common: {
       platformTitle: '传舍消息中心',
+      groupMessaging: '消息中心',
+      groupShortlink: '短链中心',
       navOverview: '消息运营概览',
       navTemplates: '消息模板',
       navDispatches: '投递与日志',
       navSandbox: '模拟与沙箱收件箱',
+      navShortLinkOverview: '短链运营概览',
+      navShortLinks: '短链管理',
+      navShortLinkDomains: '短链域名',
       mainMenu: '主菜单',
       userMenu: '用户菜单',
       openNavigation: '打开导航',
@@ -20,10 +25,15 @@ export const CHUANSHE_I18N_RESOURCES = {
   'en-US': {
     common: {
       platformTitle: 'Chuanshe Message Center',
+      groupMessaging: 'Messaging',
+      groupShortlink: 'Short Links',
       navOverview: 'Overview',
       navTemplates: 'Templates',
       navDispatches: 'Dispatches & Logs',
       navSandbox: 'Sandbox Inbox',
+      navShortLinkOverview: 'Short Link Overview',
+      navShortLinks: 'Short Links',
+      navShortLinkDomains: 'Short Link Domains',
       mainMenu: 'Main Menu',
       userMenu: 'User Menu',
       openNavigation: 'Open Navigation',
