@@ -1,3 +1,4 @@
+import { Area } from '@ant-design/charts'
 import {
   BarChartOutlined,
   CopyOutlined,
@@ -8,10 +9,10 @@ import {
   QrcodeOutlined,
   ReloadOutlined,
 } from '@ant-design/icons'
-import { Area } from '@ant-design/charts'
 import {
   DEFAULT_WORKSPACE_PAGE_SIZE,
   DEFAULT_WORKSPACE_PAGE_SIZE_OPTIONS,
+  useTianquanSession,
   WorkspaceList,
   WorkspaceSearchField,
   WorkspaceTable,
@@ -43,6 +44,8 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo, useState } from 'react'
+import { useChuansheLocale } from '../../i18n'
+import { CHUANSHE_ACTION_CODES } from '../../permissions/codes'
 import {
   batchCreateShortLinks,
   createShortLink,
@@ -55,9 +58,7 @@ import {
   updateShortLinkStatus,
   type ShortLinkClickLogView,
   type ShortLinkView,
-} from '../api/chuansheApi'
-import { useAuth } from '../auth/AuthContext'
-import { useChuansheLocale } from '../i18n/locale'
+} from './api'
 
 const GROUP_OPTIONS = [
   { value: 'GENERAL', zh: '通用', en: 'General' },
@@ -67,7 +68,10 @@ const GROUP_OPTIONS = [
   { value: 'REFERRAL', zh: '邀请裂变', en: 'Referral' },
 ]
 
-const STATE_META: Record<string, { readonly zh: string; readonly en: string; readonly color: string }> = {
+const STATE_META: Record<
+  string,
+  { readonly zh: string; readonly en: string; readonly color: string }
+> = {
   AVAILABLE: { zh: '生效中', en: 'Active', color: 'green' },
   DISABLED: { zh: '已停用', en: 'Disabled', color: 'default' },
   NOT_STARTED: { zh: '待生效', en: 'Scheduled', color: 'blue' },
@@ -104,8 +108,8 @@ interface BatchFormValues {
 
 export function ShortLinksPage() {
   const { isEn } = useChuansheLocale()
-  const { canPerform } = useAuth()
-  const canWrite = canPerform('chuanshe:shortlink:write')
+  const { allowsAction } = useTianquanSession()
+  const canWrite = allowsAction(CHUANSHE_ACTION_CODES.shortLinkWrite)
   const queryClient = useQueryClient()
 
   const [domainFilter, setDomainFilter] = useState<string | undefined>(undefined)
@@ -144,7 +148,16 @@ export function ShortLinksPage() {
   }, [activeDomains])
 
   const linksQuery = useQuery({
-    queryKey: ['chuanshe', 'shortlinks', domainFilter, groupFilter, statusFilter, keyword, pageNo, pageSize],
+    queryKey: [
+      'chuanshe',
+      'shortlinks',
+      domainFilter,
+      groupFilter,
+      statusFilter,
+      keyword,
+      pageNo,
+      pageSize,
+    ],
     queryFn: () =>
       fetchShortLinks({
         domainId: domainFilter,
@@ -170,7 +183,9 @@ export function ShortLinksPage() {
 
   const saveMutation = useMutation({
     mutationFn: async (vals: LinkFormValues) => {
-      const expiresAt = vals.expiresAtIso?.trim() ? new Date(vals.expiresAtIso.trim()).toISOString() : undefined
+      const expiresAt = vals.expiresAtIso?.trim()
+        ? new Date(vals.expiresAtIso.trim()).toISOString()
+        : undefined
       if (editing) {
         return updateShortLink(editing.id, {
           targetUrl: vals.targetUrl.trim(),
@@ -450,7 +465,11 @@ export function ShortLinksPage() {
                 {isEn ? 'Edit' : '编辑'}
               </Button>
               <Popconfirm
-                title={isEn ? 'Delete this short link?' : '确认删除该短链？删除后短码将被永久保留不可复用。'}
+                title={
+                  isEn
+                    ? 'Delete this short link?'
+                    : '确认删除该短链？删除后短码将被永久保留不可复用。'
+                }
                 onConfirm={() => deleteMutation.mutate(row.id)}
               >
                 <Button type="link" size="small" danger icon={<DeleteOutlined />}>
@@ -654,7 +673,15 @@ export function ShortLinksPage() {
       <Modal
         open={modalOpen}
         width={680}
-        title={editing ? (isEn ? 'Edit Short Link' : '编辑短链') : isEn ? 'Create Short Link' : '新建短链'}
+        title={
+          editing
+            ? isEn
+              ? 'Edit Short Link'
+              : '编辑短链'
+            : isEn
+              ? 'Create Short Link'
+              : '新建短链'
+        }
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
           setModalOpen(false)
@@ -697,8 +724,15 @@ export function ShortLinksPage() {
           </Form.Item>
 
           <Space style={{ display: 'flex' }} size={12}>
-            <Form.Item name="title" label={isEn ? 'Title / Note' : '名称 / 备注'} style={{ flex: 2 }}>
-              <Input placeholder={isEn ? 'Spring launch SMS link' : '春季活动短信短链'} maxLength={128} />
+            <Form.Item
+              name="title"
+              label={isEn ? 'Title / Note' : '名称 / 备注'}
+              style={{ flex: 2 }}
+            >
+              <Input
+                placeholder={isEn ? 'Spring launch SMS link' : '春季活动短信短链'}
+                maxLength={128}
+              />
             </Form.Item>
             <Form.Item name="groupTag" label={isEn ? 'Group' : '业务分组'} style={{ flex: 1 }}>
               <Select
@@ -708,7 +742,11 @@ export function ShortLinksPage() {
                 }))}
               />
             </Form.Item>
-            <Form.Item name="redirectCode" label={isEn ? 'Redirect HTTP Code' : '跳转方式'} style={{ flex: 1 }}>
+            <Form.Item
+              name="redirectCode"
+              label={isEn ? 'Redirect HTTP Code' : '跳转方式'}
+              style={{ flex: 1 }}
+            >
               <Select
                 options={[
                   { value: 302, label: '302 (Found)' },
@@ -732,7 +770,11 @@ export function ShortLinksPage() {
               label={isEn ? 'Max Visits Cap (Optional)' : '最大访问次数上限（可选）'}
               style={{ flex: 1 }}
             >
-              <InputNumber min={1} style={{ width: '100%' }} placeholder={isEn ? 'Unlimited' : '不限次数'} />
+              <InputNumber
+                min={1}
+                style={{ width: '100%' }}
+                placeholder={isEn ? 'Unlimited' : '不限次数'}
+              />
             </Form.Item>
           </Space>
 
@@ -843,7 +885,11 @@ export function ShortLinksPage() {
         title={isEn ? 'Short Link QR Code' : '短链二维码'}
         onCancel={() => setQrTarget(null)}
         footer={[
-          <Button key="copy" icon={<CopyOutlined />} onClick={() => qrTarget && copyText(qrTarget.shortUrl)}>
+          <Button
+            key="copy"
+            icon={<CopyOutlined />}
+            onClick={() => qrTarget && copyText(qrTarget.shortUrl)}
+          >
             {isEn ? 'Copy Link' : '复制短链'}
           </Button>,
           <Button key="download" type="primary" onClick={downloadQrPng}>
@@ -854,7 +900,13 @@ export function ShortLinksPage() {
         {qrTarget && (
           <div
             id="chuanshe-shortlink-qr"
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '8px 0' }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 12,
+              padding: '8px 0',
+            }}
           >
             <QRCode value={qrTarget.shortUrl} size={220} />
             <Typography.Text code>{qrTarget.shortUrl}</Typography.Text>

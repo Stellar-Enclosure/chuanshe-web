@@ -9,7 +9,7 @@ import {
   previewAudience,
   type AudienceOptionsView,
   type TargetScopeRequest,
-} from '../api/chuansheApi'
+} from '../features/dispatches/api'
 
 export interface TreeOptionNode {
   value: number

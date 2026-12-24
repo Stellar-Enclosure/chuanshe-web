@@ -8,20 +8,11 @@ import {
   WorkspaceTable,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Button,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Tag,
-  message,
-} from 'antd'
+import { Button, Form, Input, Modal, Popconfirm, Select, Space, Tag, message } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
-import { MarkdownEditor } from '../components/MarkdownEditor'
+import { MarkdownEditor } from '../../components/MarkdownEditor'
+import { useChuansheLocale } from '../../i18n'
 import {
   createTemplate,
   deleteTemplate,
@@ -29,8 +20,7 @@ import {
   updateTemplate,
   type MessageTemplateView,
   type SaveMessageTemplateRequest,
-} from '../api/chuansheApi'
-import { useChuansheLocale } from '../i18n/locale'
+} from './api'
 
 const SOURCE_OPTIONS = [
   { value: 'AUTH_OTP', label: 'AUTH_OTP' },
@@ -63,8 +53,7 @@ export function TemplatesPage() {
 
   const query = useQuery({
     queryKey: ['chuanshe', 'templates', keyword, sourceType, recipientType, pageNo, pageSize],
-    queryFn: () =>
-      fetchTemplates({ keyword, sourceType, recipientType, pageNo, pageSize }),
+    queryFn: () => fetchTemplates({ keyword, sourceType, recipientType, pageNo, pageSize }),
   })
 
   const saveMutation = useMutation({
@@ -150,7 +139,13 @@ export function TemplatesPage() {
       width: 120,
       render: (val: string) => (
         <Tag color={val === 'WORKFORCE' ? 'blue' : 'purple'}>
-          {val === 'WORKFORCE' ? (isEn ? 'Workforce' : '企业职员') : isEn ? 'Consumer' : 'C 端会员'}
+          {val === 'WORKFORCE'
+            ? isEn
+              ? 'Workforce'
+              : '企业职员'
+            : isEn
+              ? 'Consumer'
+              : 'C 端会员'}
         </Tag>
       ),
     },
@@ -316,7 +311,15 @@ export function TemplatesPage() {
       <Modal
         open={modalOpen}
         width={820}
-        title={editing ? (isEn ? 'Edit Template' : '编辑消息模板') : isEn ? 'New Template' : '新建消息模板'}
+        title={
+          editing
+            ? isEn
+              ? 'Edit Template'
+              : '编辑消息模板'
+            : isEn
+              ? 'New Template'
+              : '新建消息模板'
+        }
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
           setModalOpen(false)
@@ -349,7 +352,11 @@ export function TemplatesPage() {
             <Form.Item name="sourceType" label={isEn ? 'Source' : '触发源'} style={{ flex: 1 }}>
               <Select options={SOURCE_OPTIONS} />
             </Form.Item>
-            <Form.Item name="recipientType" label={isEn ? 'Audience' : '接收主体'} style={{ flex: 1 }}>
+            <Form.Item
+              name="recipientType"
+              label={isEn ? 'Audience' : '接收主体'}
+              style={{ flex: 1 }}
+            >
               <Select
                 options={[
                   { value: 'WORKFORCE', label: 'WORKFORCE' },
@@ -375,10 +382,16 @@ export function TemplatesPage() {
           >
             <MarkdownEditor isEn={isEn} rows={6} />
           </Form.Item>
-          <Form.Item name="htmlZh" label={isEn ? 'HTML Body (Optional)' : 'HTML 邮件正文（可选）'}>
+          <Form.Item
+            name="htmlZh"
+            label={isEn ? 'HTML Body (Optional)' : 'HTML 邮件正文（可选）'}
+          >
             <Input.TextArea rows={3} />
           </Form.Item>
-          <Form.Item name="actionUrlTemplate" label={isEn ? 'Action URL (Optional)' : '跳转链接（可选）'}>
+          <Form.Item
+            name="actionUrlTemplate"
+            label={isEn ? 'Action URL (Optional)' : '跳转链接（可选）'}
+          >
             <Input placeholder="/xingyuan/tianji/tasks" />
           </Form.Item>
         </Form>

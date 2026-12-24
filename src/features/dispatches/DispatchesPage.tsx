@@ -22,8 +22,12 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect, useState } from 'react'
-import { AudienceScopePicker, type AudienceScopeFormFields } from '../components/AudienceScopePicker'
-import { MarkdownEditor } from '../components/MarkdownEditor'
+import {
+  AudienceScopePicker,
+  type AudienceScopeFormFields,
+} from '../../components/AudienceScopePicker'
+import { MarkdownEditor } from '../../components/MarkdownEditor'
+import { useChuansheLocale } from '../../i18n'
 import {
   fetchDeliveryLogs,
   fetchTasks,
@@ -32,8 +36,7 @@ import {
   type DeliveryLogView,
   type DispatchTaskView,
   type ManualDispatchRequest,
-} from '../api/chuansheApi'
-import { useChuansheLocale } from '../i18n/locale'
+} from './api'
 
 const STATUS_COLORS: Record<string, string> = {
   COMPLETED: 'green',
@@ -45,7 +48,10 @@ const STATUS_COLORS: Record<string, string> = {
   ACCEPTED: 'processing',
 }
 
-const TARGET_MODE_META: Record<string, { readonly zh: string; readonly en: string; readonly color: string }> = {
+const TARGET_MODE_META: Record<
+  string,
+  { readonly zh: string; readonly en: string; readonly color: string }
+> = {
   BROADCAST: { zh: '全员广播', en: 'Broadcast', color: 'blue' },
   SCOPED: { zh: '指定范围', en: 'Scoped', color: 'geekblue' },
   SCOPED_INTERSECTION: { zh: '组合·交集', en: 'Scoped (AND)', color: 'purple' },
@@ -181,8 +187,12 @@ export function DispatchesPage() {
     onSuccess: (res) => {
       message.success(
         res.status === 'ACCEPTED'
-          ? (isEn ? 'Enqueued for RabbitMQ async delivery (ACCEPTED)' : '已入队 RabbitMQ 异步投递（ACCEPTED）')
-          : (isEn ? `Dispatched (${res.status})` : `消息已投递（${res.status}）`),
+          ? isEn
+            ? 'Enqueued for RabbitMQ async delivery (ACCEPTED)'
+            : '已入队 RabbitMQ 异步投递（ACCEPTED）'
+          : isEn
+            ? `Dispatched (${res.status})`
+            : `消息已投递（${res.status}）`,
       )
       setSendOpen(false)
       sendForm.resetFields()
@@ -477,7 +487,11 @@ export function DispatchesPage() {
                 ]}
               />
             </Form.Item>
-            <Form.Item name="recipientType" label={isEn ? 'Audience' : '接收主体'} style={{ flex: 1 }}>
+            <Form.Item
+              name="recipientType"
+              label={isEn ? 'Audience' : '接收主体'}
+              style={{ flex: 1 }}
+            >
               <Select
                 options={[
                   { value: 'WORKFORCE', label: isEn ? 'Workforce Staff' : '企业职员' },
@@ -485,14 +499,26 @@ export function DispatchesPage() {
                 ]}
               />
             </Form.Item>
-            <Form.Item name="targetMode" label={isEn ? 'Target Scope' : '投递范围'} style={{ flex: 1 }}>
+            <Form.Item
+              name="targetMode"
+              label={isEn ? 'Target Scope' : '投递范围'}
+              style={{ flex: 1 }}
+            >
               <Select
                 options={
                   recipientTypeWatch === 'WORKFORCE'
                     ? [
-                        { value: 'SCOPED', label: isEn ? 'Scoped (Region/Org/Dept/Staff)' : '按组织/部门/地区/人员范围' },
+                        {
+                          value: 'SCOPED',
+                          label: isEn
+                            ? 'Scoped (Region/Org/Dept/Staff)'
+                            : '按组织/部门/地区/人员范围',
+                        },
                         { value: 'BROADCAST', label: isEn ? 'Broadcast All' : '全员广播' },
-                        { value: 'SINGLE', label: isEn ? 'Custom Address / Single' : '单人 / 自定义地址' },
+                        {
+                          value: 'SINGLE',
+                          label: isEn ? 'Custom Address / Single' : '单人 / 自定义地址',
+                        },
                       ]
                     : [
                         { value: 'BROADCAST', label: isEn ? 'Broadcast All' : '全员广播' },
@@ -544,13 +570,21 @@ export function DispatchesPage() {
           )}
           {targetModeWatch === 'SINGLE' && (
             <Space style={{ display: 'flex' }} size={12}>
-              <Form.Item name="recipientId" label={isEn ? 'Recipient ID' : '用户 ID'} style={{ flex: 1 }}>
+              <Form.Item
+                name="recipientId"
+                label={isEn ? 'Recipient ID' : '用户 ID'}
+                style={{ flex: 1 }}
+              >
                 <Input placeholder="1001" />
               </Form.Item>
               <Form.Item name="email" label={isEn ? 'Email' : '邮箱'} style={{ flex: 1 }}>
                 <Input placeholder="user@gmail.com" />
               </Form.Item>
-              <Form.Item name="phone" label={isEn ? 'Phone (E.164)' : '手机号'} style={{ flex: 1 }}>
+              <Form.Item
+                name="phone"
+                label={isEn ? 'Phone (E.164)' : '手机号'}
+                style={{ flex: 1 }}
+              >
                 <Input placeholder="+8613800138000" />
               </Form.Item>
             </Space>

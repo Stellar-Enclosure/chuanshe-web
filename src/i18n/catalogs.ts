@@ -1,9 +1,10 @@
 export type LocaleCode = 'zh-CN' | 'en-US'
 
-export const CHUANSHE_I18N_RESOURCES = {
+export const chuansheCatalogs = {
   'zh-CN': {
     common: {
       platformTitle: '传舍消息中心',
+      platformShort: '传舍',
       groupMessaging: '消息中心',
       groupShortlink: '短链中心',
       navOverview: '触达总览报表',
@@ -19,11 +20,14 @@ export const CHUANSHE_I18N_RESOURCES = {
       connected: '已连接',
       signOut: '退出登录',
       tenantPrefix: '租户',
+      authPromptSubTitle: '请先通过星垣门户登录',
+      signInPortal: '前往门户登录',
     },
   },
   'en-US': {
     common: {
       platformTitle: 'Chuanshe Message Center',
+      platformShort: 'Chuanshe',
       groupMessaging: 'Messaging',
       groupShortlink: 'Short Links',
       navOverview: 'Overview & Reports',
@@ -39,6 +43,10 @@ export const CHUANSHE_I18N_RESOURCES = {
       connected: 'Connected',
       signOut: 'Sign Out',
       tenantPrefix: 'Tenant',
+      authPromptSubTitle: 'Please sign in via Portal first',
+      signInPortal: 'Go to Portal',
     },
   },
 } as const
+
+export const CHUANSHE_I18N_RESOURCES = chuansheCatalogs

@@ -7,11 +7,21 @@ import {
   WorkspaceTable,
 } from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Descriptions, Drawer, Input, Select, Space, Tag, Typography, message } from 'antd'
+import {
+  Button,
+  Descriptions,
+  Drawer,
+  Input,
+  Select,
+  Space,
+  Tag,
+  Typography,
+  message,
+} from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
-import { fetchSandboxMessages, type SandboxMessageView } from '../api/chuansheApi'
-import { useChuansheLocale } from '../i18n/locale'
+import { useChuansheLocale } from '../../i18n'
+import { fetchSandboxMessages, type SandboxMessageView } from './api'
 
 export function SandboxPage() {
   const { isEn } = useChuansheLocale()
@@ -235,7 +245,9 @@ export function SandboxPage() {
 
             {selected.contentHtml && (
               <div>
-                <Typography.Text strong>{isEn ? 'HTML Preview' : 'HTML 邮件预览'}</Typography.Text>
+                <Typography.Text strong>
+                  {isEn ? 'HTML Preview' : 'HTML 邮件预览'}
+                </Typography.Text>
                 <iframe
                   title="sandbox-email-preview"
                   sandbox=""

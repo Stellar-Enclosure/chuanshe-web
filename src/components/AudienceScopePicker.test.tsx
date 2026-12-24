@@ -2,11 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Form } from 'antd'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import * as api from '../api/chuansheApi'
+import * as api from '../features/dispatches/api'
 import { AudienceScopePicker, buildHierarchyTree } from './AudienceScopePicker'
 
-vi.mock('../api/chuansheApi', async () => {
-  const actual = await vi.importActual<typeof import('../api/chuansheApi')>('../api/chuansheApi')
+vi.mock('../features/dispatches/api', async () => {
+  const actual = await vi.importActual<typeof import('../features/dispatches/api')>(
+    '../features/dispatches/api',
+  )
   return {
     ...actual,
     fetchAudienceOptions: vi.fn(),

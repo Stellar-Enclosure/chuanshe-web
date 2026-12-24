@@ -9,6 +9,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import {
+  useTianquanSession,
   WorkspaceList,
   WorkspaceOverflowTags,
   WorkspaceSearchField,
@@ -31,6 +32,8 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
+import { useChuansheLocale } from '../../i18n'
+import { CHUANSHE_ACTION_CODES } from '../../permissions/codes'
 import {
   createShortLinkDomain,
   deleteShortLinkDomain,
@@ -40,9 +43,7 @@ import {
   verifyShortLinkDomain,
   type SaveShortLinkDomainRequest,
   type ShortLinkDomainView,
-} from '../api/chuansheApi'
-import { useAuth } from '../auth/AuthContext'
-import { useChuansheLocale } from '../i18n/locale'
+} from './api'
 
 interface DomainFormValues {
   domainHost?: string
@@ -57,8 +58,8 @@ interface DomainFormValues {
 
 export function ShortLinkDomainsPage() {
   const { isEn } = useChuansheLocale()
-  const { superAdmin, canPerform } = useAuth()
-  const canWrite = canPerform('chuanshe:shortlink:domain:write')
+  const { superAdmin, allowsAction } = useTianquanSession()
+  const canWrite = allowsAction(CHUANSHE_ACTION_CODES.shortLinkDomainWrite)
   const queryClient = useQueryClient()
 
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined)
@@ -182,12 +183,10 @@ export function ShortLinkDomainsPage() {
       title: isEn ? 'Short-Link Domain' : '短链域名',
       dataIndex: 'domainHost',
       width: 230,
-      render: (host: string, row) => (
+      render: (_host: string, row) => (
         <Space size={6}>
           <Typography.Text strong>{row.baseUrl}</Typography.Text>
-          {row.defaultDomain && (
-            <Tag color="blue">{isEn ? 'Default' : '默认'}</Tag>
-          )}
+          {row.defaultDomain && <Tag color="blue">{isEn ? 'Default' : '默认'}</Tag>}
         </Space>
       ),
     },
@@ -197,7 +196,13 @@ export function ShortLinkDomainsPage() {
       width: 120,
       render: (v: string) => (
         <Tag color={v === 'PLATFORM' ? 'purple' : 'geekblue'}>
-          {v === 'PLATFORM' ? (isEn ? 'Platform Shared' : '平台共享') : isEn ? 'Tenant Custom' : '租户自有'}
+          {v === 'PLATFORM'
+            ? isEn
+              ? 'Platform Shared'
+              : '平台共享'
+            : isEn
+              ? 'Tenant Custom'
+              : '租户自有'}
         </Tag>
       ),
     },
@@ -238,7 +243,9 @@ export function ShortLinkDomainsPage() {
             maxVisible={2}
           />
         ) : (
-          <Typography.Text type="secondary">{isEn ? 'Unrestricted' : '不限公网域名'}</Typography.Text>
+          <Typography.Text type="secondary">
+            {isEn ? 'Unrestricted' : '不限公网域名'}
+          </Typography.Text>
         ),
     },
     {
@@ -386,7 +393,11 @@ export function ShortLinkDomainsPage() {
           </Space>
 
           <Space style={{ display: 'flex' }} size={12}>
-            <Form.Item name="scope" label={isEn ? 'Ownership Scope' : '域名归属范围'} style={{ flex: 1 }}>
+            <Form.Item
+              name="scope"
+              label={isEn ? 'Ownership Scope' : '域名归属范围'}
+              style={{ flex: 1 }}
+            >
               <Select
                 disabled={editing !== null || !superAdmin}
                 options={[
@@ -409,14 +420,22 @@ export function ShortLinkDomainsPage() {
 
           <Form.Item
             name="indexRedirectUrl"
-            label={isEn ? 'Root Path "/" Redirect URL (Optional)' : '根路径 "/" 默认跳转地址（可选）'}
+            label={
+              isEn
+                ? 'Root Path "/" Redirect URL (Optional)'
+                : '根路径 "/" 默认跳转地址（可选）'
+            }
           >
             <Input placeholder="https://www.mybrand.com/" />
           </Form.Item>
 
           <Form.Item
             name="notFoundRedirectUrl"
-            label={isEn ? '404 / Expired Fallback URL (Optional)' : '失效 / 404 兜底跳转地址（可选）'}
+            label={
+              isEn
+                ? '404 / Expired Fallback URL (Optional)'
+                : '失效 / 404 兜底跳转地址（可选）'
+            }
           >
             <Input placeholder="https://www.mybrand.com/404" />
           </Form.Item>

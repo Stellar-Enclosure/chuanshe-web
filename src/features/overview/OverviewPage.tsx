@@ -1,6 +1,10 @@
 import { Area, Bar, Column, Pie } from '@ant-design/charts'
 import { CopyOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
-import { DashboardLoading, WorkspaceTable } from '@stellar-enclosure/stellar-enclosure-web-shared'
+import {
+  DashboardLoading,
+  useTianquanSession,
+  WorkspaceTable,
+} from '@stellar-enclosure/stellar-enclosure-web-shared'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert,
@@ -20,15 +24,14 @@ import {
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useChuansheLocale } from '../../i18n'
+import { CHUANSHE_PAGE_CODES } from '../../permissions/codes'
 import {
-  fetchChannelStatus,
-  fetchOverview,
   fetchShortLinkDomains,
   fetchShortLinkOverview,
   type TopShortLinkView,
-} from '../api/chuansheApi'
-import { useAuth } from '../auth/AuthContext'
-import { useChuansheLocale } from '../i18n/locale'
+} from '../short-links/api'
+import { fetchChannelStatus, fetchOverview } from './api'
 
 export type DashboardViewMode = 'all' | 'messaging' | 'shortlink'
 
@@ -58,22 +61,47 @@ const DEVICE_LABELS_ZH: Record<string, string> = {
 
 export function OverviewPage() {
   const { isEn } = useChuansheLocale()
-  const { canAccessPage } = useAuth()
+  const { allowsPage } = useTianquanSession()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const initialView = (): DashboardViewMode => {
-    const raw = searchParams.get('view')
-    return raw === 'messaging' || raw === 'shortlink' ? raw : 'all'
-  }
-  const initialDays = (): number => {
-    const raw = Number(searchParams.get('days'))
-    return raw === 7 || raw === 14 || raw === 30 ? raw : 14
+  const searchKey = searchParams.toString()
+  const resolveView = (raw: string | null): DashboardViewMode =>
+    raw === 'messaging' || raw === 'shortlink' ? raw : 'all'
+  const resolveDays = (raw: string | null): number => {
+    const parsed = Number(raw)
+    return parsed === 7 || parsed === 14 || parsed === 30 ? parsed : 14
   }
 
-  const [view, setView] = useState<DashboardViewMode>(initialView)
-  const [days, setDays] = useState<number>(initialDays)
-  const [domainId, setDomainId] = useState<string | undefined>(() => searchParams.get('domainId') || undefined)
+  const [viewOverride, setViewOverride] = useState<{
+    readonly searchKey: string
+    readonly value: DashboardViewMode
+  } | null>(null)
+  const [daysOverride, setDaysOverride] = useState<{
+    readonly searchKey: string
+    readonly value: number
+  } | null>(null)
+  const [domainOverride, setDomainOverride] = useState<{
+    readonly searchKey: string
+    readonly value: string | undefined
+  } | null>(null)
+
+  const view =
+    viewOverride?.searchKey === searchKey
+      ? viewOverride.value
+      : resolveView(searchParams.get('view'))
+  const days =
+    daysOverride?.searchKey === searchKey
+      ? daysOverride.value
+      : resolveDays(searchParams.get('days'))
+  const domainId =
+    domainOverride?.searchKey === searchKey
+      ? domainOverride.value
+      : searchParams.get('domainId') || undefined
+
+  const setView = (next: DashboardViewMode) => setViewOverride({ searchKey, value: next })
+  const setDays = (next: number) => setDaysOverride({ searchKey, value: next })
+  const setDomainId = (next: string | undefined) => setDomainOverride({ searchKey, value: next })
   const [msgDim, setMsgDim] = useState<'channel' | 'source' | 'recipient'>('channel')
   const [slDim, setSlDim] = useState<'device' | 'referer'>('device')
 
@@ -88,7 +116,7 @@ export function OverviewPage() {
 
   const channelStatusQuery = useQuery({
     queryKey: ['chuanshe', 'channel-status'],
-    queryFn: fetchChannelStatus,
+    queryFn: () => fetchChannelStatus(),
     enabled: showMessaging,
   })
 
@@ -98,7 +126,7 @@ export function OverviewPage() {
     enabled: showShortLink,
   })
 
-  const canListDomains = canAccessPage('chuanshe.page.shortLinkDomains')
+  const canListDomains = allowsPage(CHUANSHE_PAGE_CODES.shortLinkDomains)
   const domainsQuery = useQuery({
     queryKey: ['chuanshe', 'shortlink-domains'],
     queryFn: () => fetchShortLinkDomains(),
@@ -190,7 +218,9 @@ export function OverviewPage() {
 
   const successRate =
     msgData && msgData.totalDeliveries > 0
-      ? Math.round(((msgData.deliveredCount + msgData.sandboxedCount) / msgData.totalDeliveries) * 1000) / 10
+      ? Math.round(
+          ((msgData.deliveredCount + msgData.sandboxedCount) / msgData.totalDeliveries) * 1000,
+        ) / 10
       : 100
 
   const copyShortUrl = (url: string) => {
@@ -259,7 +289,8 @@ export function OverviewPage() {
     shortLinkOverviewQuery.isFetching ||
     domainsQuery.isFetching
 
-  const activeError = (showMessaging && overviewQuery.error) || (showShortLink && shortLinkOverviewQuery.error)
+  const activeError =
+    (showMessaging && overviewQuery.error) || (showShortLink && shortLinkOverviewQuery.error)
 
   const handleRefreshAll = () => {
     if (showMessaging) {
@@ -314,7 +345,9 @@ export function OverviewPage() {
               <Tag color={status.externalEmailConfigured ? 'green' : 'gold'}>
                 {isEn ? 'Email' : '邮件'}: {status.emailMode}
               </Tag>
-              <Tag color="cyan">{isEn ? 'SMS' : '短信'}: {status.smsMode}</Tag>
+              <Tag color="cyan">
+                {isEn ? 'SMS' : '短信'}: {status.smsMode}
+              </Tag>
               <Tag color={status.sseEnabled ? 'blue' : 'default'}>
                 SSE: {status.sseEnabled ? 'ON' : 'OFF'}
               </Tag>
@@ -373,7 +406,9 @@ export function OverviewPage() {
                     value={msgData?.totalDeliveries ?? 0}
                     suffix={
                       <Tag color="blue" style={{ marginInlineStart: 6, marginInlineEnd: 0 }}>
-                        {isEn ? `Today ${msgData?.todayDeliveries ?? 0}` : `今日 ${msgData?.todayDeliveries ?? 0}`}
+                        {isEn
+                          ? `Today ${msgData?.todayDeliveries ?? 0}`
+                          : `今日 ${msgData?.todayDeliveries ?? 0}`}
                       </Tag>
                     }
                   />
@@ -446,8 +481,8 @@ export function OverviewPage() {
                   size="small"
                   title={isEn ? `Message Delivery Trend (${days}D)` : `近 ${days} 天消息投递趋势`}
                   extra={
-                    canAccessPage('chuanshe.page.dispatches') ? (
-                      <Button type="link" size="small" onClick={() => navigate('/dispatches')}>
+                    allowsPage(CHUANSHE_PAGE_CODES.dispatches) ? (
+                      <Button type="link" size="small" onClick={() => void navigate('/dispatches')}>
                         {isEn ? 'Dispatches' : '投递与日志'} <RightOutlined />
                       </Button>
                     ) : null
@@ -471,10 +506,18 @@ export function OverviewPage() {
               <Col xs={24} lg={12}>
                 <Card
                   size="small"
-                  title={isEn ? `Short-Link Click Trend (${days}D)` : `近 ${days} 天短链点击趋势 (PV / UV)`}
+                  title={
+                    isEn
+                      ? `Short-Link Click Trend (${days}D)`
+                      : `近 ${days} 天短链点击趋势 (PV / UV)`
+                  }
                   extra={
-                    canAccessPage('chuanshe.page.shortLinks') ? (
-                      <Button type="link" size="small" onClick={() => navigate('/short-links')}>
+                    allowsPage(CHUANSHE_PAGE_CODES.shortLinks) ? (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => void navigate('/short-links')}
+                      >
                         {isEn ? 'Short Links' : '短链管理'} <RightOutlined />
                       </Button>
                     ) : null
@@ -561,7 +604,11 @@ export function OverviewPage() {
                   title={isEn ? 'Clicks by Short-Link Domain' : '短链域名流量占比'}
                   extra={
                     canListDomains ? (
-                      <Button type="link" size="small" onClick={() => navigate('/short-links/domains')}>
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => void navigate('/short-links/domains')}
+                      >
                         {isEn ? 'Domains' : '短链域名'} <RightOutlined />
                       </Button>
                     ) : null
@@ -631,8 +678,8 @@ export function OverviewPage() {
               size="small"
               title={isEn ? 'Top Performing Short Links (Top 10)' : '热门短链排行（Top 10）'}
               extra={
-                canAccessPage('chuanshe.page.shortLinks') ? (
-                  <Button type="link" size="small" onClick={() => navigate('/short-links')}>
+                allowsPage(CHUANSHE_PAGE_CODES.shortLinks) ? (
+                  <Button type="link" size="small" onClick={() => void navigate('/short-links')}>
                     {isEn ? 'View All' : '查看全部'} <RightOutlined />
                   </Button>
                 ) : null
@@ -651,29 +698,45 @@ export function OverviewPage() {
         {view === 'messaging' && (
           <>
             {!msgData && !overviewQuery.error ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={isEn ? 'No data' : '暂无数据'} />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={isEn ? 'No data' : '暂无数据'}
+              />
             ) : (
               msgData && (
                 <>
                   <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Total Deliveries' : '累计投递'} value={msgData.totalDeliveries} />
+                        <Statistic
+                          title={isEn ? 'Total Deliveries' : '累计投递'}
+                          value={msgData.totalDeliveries}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Today' : '今日投递'} value={msgData.todayDeliveries} />
+                        <Statistic
+                          title={isEn ? 'Today' : '今日投递'}
+                          value={msgData.todayDeliveries}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Success Rate' : '送达率'} value={successRate} suffix="%" />
+                        <Statistic
+                          title={isEn ? 'Success Rate' : '送达率'}
+                          value={successRate}
+                          suffix="%"
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Sandboxed' : '沙箱拦截'} value={msgData.sandboxedCount} />
+                        <Statistic
+                          title={isEn ? 'Sandboxed' : '沙箱拦截'}
+                          value={msgData.sandboxedCount}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
@@ -681,20 +744,28 @@ export function OverviewPage() {
                         <Statistic
                           title={isEn ? 'Failed' : '投递失败'}
                           value={msgData.failedCount}
-                          styles={{ content: msgData.failedCount > 0 ? { color: '#cf1322' } : undefined }}
+                          styles={{
+                            content: msgData.failedCount > 0 ? { color: '#cf1322' } : undefined,
+                          }}
                         />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Active Templates' : '启用模板'} value={msgData.activeTemplates} />
+                        <Statistic
+                          title={isEn ? 'Active Templates' : '启用模板'}
+                          value={msgData.activeTemplates}
+                        />
                       </Card>
                     </Col>
                   </Row>
 
                   <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                     <Col xs={24} lg={15}>
-                      <Card size="small" title={isEn ? `Daily Delivery Trend (${days}D)` : `近 ${days} 天投递趋势`}>
+                      <Card
+                        size="small"
+                        title={isEn ? `Daily Delivery Trend (${days}D)` : `近 ${days} 天投递趋势`}
+                      >
                         {msgTrendSeries.length > 0 ? (
                           <Area
                             data={msgTrendSeries}
@@ -730,7 +801,10 @@ export function OverviewPage() {
 
                   <Row gutter={[12, 12]}>
                     <Col xs={24} lg={14}>
-                      <Card size="small" title={isEn ? 'Deliveries by Producer Source' : '触发源分布'}>
+                      <Card
+                        size="small"
+                        title={isEn ? 'Deliveries by Producer Source' : '触发源分布'}
+                      >
                         {sourceData.length > 0 ? (
                           <Column
                             data={sourceData}
@@ -746,7 +820,10 @@ export function OverviewPage() {
                       </Card>
                     </Col>
                     <Col xs={24} lg={10}>
-                      <Card size="small" title={isEn ? 'Recipient Plane Breakdown' : '接收主体分布'}>
+                      <Card
+                        size="small"
+                        title={isEn ? 'Recipient Plane Breakdown' : '接收主体分布'}
+                      >
                         {recipientData.length > 0 ? (
                           <Bar
                             data={recipientData}
@@ -771,34 +848,52 @@ export function OverviewPage() {
         {view === 'shortlink' && (
           <>
             {!slData && !shortLinkOverviewQuery.error ? (
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={isEn ? 'No data' : '暂无数据'} />
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={isEn ? 'No data' : '暂无数据'}
+              />
             ) : (
               slData && (
                 <>
                   <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Total Links' : '短链总数'} value={slData.totalLinks} />
+                        <Statistic
+                          title={isEn ? 'Total Links' : '短链总数'}
+                          value={slData.totalLinks}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Active Links' : '生效短链'} value={slData.activeLinks} />
+                        <Statistic
+                          title={isEn ? 'Active Links' : '生效短链'}
+                          value={slData.activeLinks}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Active Domains' : '生效域名'} value={slData.activeDomains} />
+                        <Statistic
+                          title={isEn ? 'Active Domains' : '生效域名'}
+                          value={slData.activeDomains}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Total Clicks (PV)' : '累计点击 (PV)'} value={slData.totalPv} />
+                        <Statistic
+                          title={isEn ? 'Total Clicks (PV)' : '累计点击 (PV)'}
+                          value={slData.totalPv}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
                       <Card size="small">
-                        <Statistic title={isEn ? 'Unique Visitors (UV)' : '累计独立访客 (UV)'} value={slData.totalUv} />
+                        <Statistic
+                          title={isEn ? 'Unique Visitors (UV)' : '累计独立访客 (UV)'}
+                          value={slData.totalUv}
+                        />
                       </Card>
                     </Col>
                     <Col xs={12} sm={8} lg={4}>
@@ -814,7 +909,10 @@ export function OverviewPage() {
 
                   <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                     <Col xs={24} lg={15}>
-                      <Card size="small" title={isEn ? `Daily Click Trend (${days}D)` : `近 ${days} 天点击趋势`}>
+                      <Card
+                        size="small"
+                        title={isEn ? `Daily Click Trend (${days}D)` : `近 ${days} 天点击趋势`}
+                      >
                         {slTrendSeries.length > 0 ? (
                           <Area
                             data={slTrendSeries}
@@ -849,7 +947,10 @@ export function OverviewPage() {
 
                   <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                     <Col xs={24} lg={12}>
-                      <Card size="small" title={isEn ? 'Visitor Device Breakdown' : '访问终端分布'}>
+                      <Card
+                        size="small"
+                        title={isEn ? 'Visitor Device Breakdown' : '访问终端分布'}
+                      >
                         {deviceData.length > 0 ? (
                           <Bar
                             data={deviceData}
@@ -865,7 +966,10 @@ export function OverviewPage() {
                       </Card>
                     </Col>
                     <Col xs={24} lg={12}>
-                      <Card size="small" title={isEn ? 'Top Referer Sources' : '来源域名分布（Top 10）'}>
+                      <Card
+                        size="small"
+                        title={isEn ? 'Top Referer Sources' : '来源域名分布（Top 10）'}
+                      >
                         {refererData.length > 0 ? (
                           <Column
                             data={refererData}
@@ -882,7 +986,12 @@ export function OverviewPage() {
                     </Col>
                   </Row>
 
-                  <Card size="small" title={isEn ? 'Top Performing Short Links (Top 10)' : '热门短链排行（Top 10）'}>
+                  <Card
+                    size="small"
+                    title={
+                      isEn ? 'Top Performing Short Links (Top 10)' : '热门短链排行（Top 10）'
+                    }
+                  >
                     <WorkspaceTable<TopShortLinkView>
                       rowKey="id"
                       columns={topColumns}

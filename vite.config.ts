@@ -1,42 +1,22 @@
-import { loadEnv } from 'vite'
-import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { egonFaviconPlugin } from '@stellar-enclosure/stellar-enclosure-web-shared/vite-plugin'
+import { defineStellarViteConfig } from '@stellar-enclosure/stellar-enclosure-web-shared/vite-plugin'
+import { defineConfig, mergeConfig } from 'vitest/config'
 
-export default defineConfig(({ mode }) => {
-  const envBase = loadEnv(mode, process.cwd(), 'VITE_').VITE_BASE_PATH
-  const configuredBase = process.env.VITE_BASE_PATH || envBase || '/chuanshe/'
-  if (
-    !configuredBase.startsWith('/') ||
-    configuredBase.startsWith('//') ||
-    /[\\?#%]/.test(configuredBase) ||
-    /\/{2,}/.test(configuredBase) ||
-    configuredBase.split('/').some((segment) => segment === '.' || segment === '..')
-  ) {
-    throw new Error('Invalid VITE_BASE_PATH')
-  }
-  const basePath = configuredBase === '/' ? '/' : configuredBase.replace(/\/?$/, '/')
-
-  return {
-    base: basePath,
-    plugins: [react(), egonFaviconPlugin()],
-    resolve: {
-      dedupe: ['react', 'react-dom', 'antd', 'react-router-dom', '@ant-design/icons'],
-    },
-    server: {
-      host: '127.0.0.1',
-      port: 18156,
-      strictPort: true,
-    },
-    build: {
-      sourcemap: false,
-      chunkSizeWarningLimit: 900,
-    },
-    test: {
-      environment: 'jsdom',
-      fileParallelism: false,
-      setupFiles: './src/test/setup.ts',
-      exclude: ['node_modules/**', 'dist/**'],
-    },
-  }
+const baseStellarConfig = defineStellarViteConfig({
+  appCode: 'chuanshe',
+  port: 18156,
+  reactPlugin: react(),
+  setupFiles: './src/test/setup.ts',
 })
+
+export default defineConfig((env) =>
+  mergeConfig(baseStellarConfig(env), {
+    test: {
+      server: {
+        deps: {
+          inline: ['@stellar-enclosure/stellar-enclosure-web-shared'],
+        },
+      },
+    },
+  }),
+)
