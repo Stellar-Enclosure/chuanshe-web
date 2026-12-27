@@ -106,6 +106,24 @@ describe('chuanshe-web unified console app', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       observedUrls.push(url)
+      if (url.endsWith('/bff/auth/me')) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            code: 200,
+            message: 'OK',
+            data: {
+              tenantId: 1,
+              tenantCode: 'control',
+              superAdmin: true,
+              username: 'chuanshe-ops',
+              displayName: '传舍消息管理员',
+              subscribedApps: ['chuanshe'],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
       if (url.includes('/tianshu/api/v1/tianshu/i18n/runtime/pages')) {
         const isEnReq = url.includes('locale=en-US')
         return new Response(
@@ -494,7 +512,11 @@ describe('chuanshe-web unified console app', () => {
     expect(unwrapped).toEqual({ emailMode: 'SMTP', externalEmailConfigured: true })
     expect(fetchSpy).toHaveBeenLastCalledWith(
       '/chuanshe/api/v1/chuanshe/admin/channels/status?days=7',
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: expect.objectContaining({ 'X-CSRF': '1' }),
+      }),
     )
 
     fetchSpy.mockResolvedValueOnce(
